@@ -168,4 +168,22 @@ describe('Auth routes', () => {
     expect(response.status).toBe(400);
     expect(response.body.error).toBe('OAUTH2_PROVIDER_UNAVAILABLE');
   });
+
+  it('returns 400 for unsupported OAuth2 callback provider', async () => {
+    const app = createApp();
+
+    const response = await request(app).get('/v1/auth/oauth2/invalid-provider/callback');
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe('UNSUPPORTED_OAUTH2_PROVIDER');
+  });
+
+  it('returns 400 when OAuth2 callback does not provide code and state', async () => {
+    const app = createApp();
+
+    const response = await request(app).get('/v1/auth/oauth2/google/callback');
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe('INVALID_OAUTH2_CALLBACK_INPUT');
+  });
 });
