@@ -10,6 +10,9 @@ import {
 import { User } from '../domain/entities/user.js';
 import { InMemoryRefreshTokenRepository } from '../infrastructure/repositories/in-memory-refresh-token-repository.js';
 import { InMemoryUserRepository } from '../infrastructure/repositories/in-memory-user-repository.js';
+import { prisma } from '../infrastructure/repositories/prisma/prisma-client.js';
+import { PrismaRefreshTokenRepository } from '../infrastructure/repositories/prisma/prisma-refresh-token-repository.js';
+import { PrismaUserRepository } from '../infrastructure/repositories/prisma/prisma-user-repository.js';
 import { BcryptHashService } from '../infrastructure/security/bcrypt-hash-service.js';
 import { JwtTokenService } from '../infrastructure/security/jwt-token-service.js';
 import { env } from './config/env.js';
@@ -23,14 +26,21 @@ export interface AppContainer {
 }
 
 export function createContainer(): AppContainer {
+  const usePrismaPersistence = env.PERSISTENCE_DRIVER === 'prisma';
+
   const defaultAdminUser = User.create({
     email: 'admin@aurora.local',
     passwordHash: hashSync('change-me-123', 12),
     roles: ['admin'],
   });
 
-  const userRepository = new InMemoryUserRepository([defaultAdminUser]);
-  const refreshTokenRepository = new InMemoryRefreshTokenRepository();
+  const userRepository = usePrismaPersistence
+    ? new PrismaUserRepository(prisma)
+    : new InMemoryUserRepository([defaultAdminUser]);
+
+  const refreshTokenRepository = usePrismaPersistence
+    ? new PrismaRefreshTokenRepository(prisma)
+    : new InMemoryRefreshTokenRepository();
   const hashService = new BcryptHashService();
   const tokenService = new JwtTokenService(env.ACCESS_TOKEN_TTL_SECONDS, env.REFRESH_TOKEN_TTL_SECONDS);
 
