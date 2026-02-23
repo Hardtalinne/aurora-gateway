@@ -108,6 +108,30 @@ describe('Auth routes', () => {
     expect(adminResponse.body).toEqual({ status: 'ok', scope: 'admin' });
   });
 
+  it('revokes refresh token and blocks subsequent refresh', async () => {
+    const app = createApp();
+
+    const loginResponse = await request(app).post('/v1/auth/login').send({
+      email: 'admin@aurora.local',
+      password: 'change-me-123',
+    });
+
+    const loginBody = loginResponse.body as LoginResponseBody;
+
+    const revokeResponse = await request(app)
+      .post('/v1/auth/revoke')
+      .set('authorization', `Bearer ${loginBody.accessToken}`)
+      .send({ refreshToken: loginBody.refreshToken });
+
+    expect(revokeResponse.status).toBe(204);
+
+    const refreshAfterRevokeResponse = await request(app).post('/v1/auth/refresh').send({
+      refreshToken: loginBody.refreshToken,
+    });
+
+    expect(refreshAfterRevokeResponse.status).toBe(401);
+  });
+
   it('exposes public keys at JWKS endpoint', async () => {
     const app = createApp();
 
