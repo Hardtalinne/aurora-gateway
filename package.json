@@ -15,6 +15,7 @@
     "lint": "eslint --no-error-on-unmatched-pattern \"src/**/*.ts\" \"test/**/*.ts\"",
     "format": "prettier --write .",
     "test": "vitest run",
+    "test:integration": "vitest run test/integration/**/*.spec.ts",
     "test:cov": "vitest run --coverage",
     "prisma:generate": "prisma generate",
     "prisma:migrate:dev": "prisma migrate dev",
