@@ -3,7 +3,7 @@ import { DomainError } from '../errors/domain-error.js';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export class Email {
-  private constructor(public readonly value: string) {}
+  private constructor(public readonly value: string) { }
 
   public static create(rawEmail: string): Email {
     const normalizedEmail = rawEmail.trim().toLowerCase();

@@ -23,7 +23,7 @@ export class LoginUseCase {
     private readonly hashService: HashService,
     private readonly tokenService: TokenService,
     private readonly refreshTokenTtlInSeconds: number,
-  ) {}
+  ) { }
 
   public async execute(input: LoginInput): Promise<LoginOutput> {
     const user = await this.userRepository.findByEmail(input.email);

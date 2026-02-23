@@ -13,7 +13,7 @@ export interface UserProps {
 }
 
 export class User {
-  private constructor(private props: UserProps) {}
+  private constructor(private props: UserProps) { }
 
   public static create(params: { email: string; passwordHash: string; roles?: string[] }): User {
     const now = new Date();

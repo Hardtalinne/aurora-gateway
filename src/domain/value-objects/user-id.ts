@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { DomainError } from '../errors/domain-error.js';
 
 export class UserId {
-  private constructor(public readonly value: string) {}
+  private constructor(public readonly value: string) { }
 
   public static create(rawId: string): UserId {
     const normalizedId = rawId.trim();

@@ -9,7 +9,7 @@ export interface KeyPairProps {
 }
 
 export class KeyPair {
-  private constructor(private props: KeyPairProps) {}
+  private constructor(private props: KeyPairProps) { }
 
   public static create(params: {
     kid: string;

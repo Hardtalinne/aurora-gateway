@@ -11,7 +11,7 @@ export interface RefreshTokenProps {
 }
 
 export class RefreshToken {
-  private constructor(private props: RefreshTokenProps) {}
+  private constructor(private props: RefreshTokenProps) { }
 
   public static issue(params: { userId: string; token: string; ttlInSeconds: number }): RefreshToken {
     if (params.ttlInSeconds <= 0) {

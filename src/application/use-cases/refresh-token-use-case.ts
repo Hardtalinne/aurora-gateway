@@ -20,7 +20,7 @@ export class RefreshTokenUseCase {
     private readonly refreshTokenRepository: RefreshTokenRepository,
     private readonly tokenService: TokenService,
     private readonly refreshTokenTtlInSeconds: number,
-  ) {}
+  ) { }
 
   public async execute(input: RefreshTokenInput): Promise<RefreshTokenOutput> {
     const currentRefreshToken = await this.refreshTokenRepository.findByToken(input.refreshToken);
