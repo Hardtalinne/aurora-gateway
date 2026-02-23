@@ -150,6 +150,38 @@ npm run dev
 - Cada usuário pode ter no máximo um vínculo por provider.
 - Tentativas de relink implícito para outra conta do mesmo provider retornam conflito `OAUTH2_IDENTITY_CONFLICT`.
 
+### OAuth2 migration and linkage operations
+
+- Rollout (forward-only):
+	1. `npm run prisma:generate`
+	2. `npm run prisma:migrate:deploy`
+	3. `npm run prisma:seed`
+- Pré-condições de produção:
+	- `PERSISTENCE_DRIVER=prisma`
+	- `DATABASE_URL` apontando para o banco alvo
+- Regra de rollback: sem rollback destrutivo de schema; em incidentes, aplicar nova migration corretiva.
+- Verificações pós-deploy:
+	- autenticação OAuth2 via callback concluindo com emissão de tokens
+	- repetição idempotente do mesmo provider/account mantendo vínculo estável
+	- tentativa de relink implícito retornando `OAUTH2_IDENTITY_CONFLICT`
+
+### OAuth2 resilience matrix (summary)
+
+- Callback com `state` inválido/expirado/mismatch: `INVALID_OAUTH2_STATE`.
+- Redirect fora da allowlist: `OAUTH2_REDIRECT_NOT_ALLOWED`.
+- Provider profile incompatível com provider da callback: `OAUTH2_PROFILE_INVALID`.
+- Identidade vinculada apontando para usuário inexistente: `OAUTH2_IDENTITY_INVALID`.
+- Relink implícito para outra conta do mesmo provider: `OAUTH2_IDENTITY_CONFLICT`.
+- Suíte Prisma obrigatória no CI: `test/integration/oauth2-prisma.spec.ts` no job `integration-deps`.
+
+### Coverage review (latest run)
+
+- Base command: `npm run test:cov`.
+- `application/use-cases`: 96.55% lines, 93.15% branches, 100% functions.
+- `domain` (barrel/index): 100% lines/branches/functions.
+- `domain/entities`: 81.56% lines, 89.18% branches, 71.87% functions.
+- `infrastructure/oauth2`: 84.12% lines, 91.30% branches, 77.77% functions.
+
 ## Testing
 
 ```bash
