@@ -38,7 +38,7 @@ export class RefreshTokenUseCase {
     );
 
     if (!currentRefreshToken.matchesFingerprintHash(clientFingerprintHash)) {
-      throw new ApplicationError('Invalid refresh token', 'INVALID_REFRESH_TOKEN', 401);
+      throw new ApplicationError('Invalid refresh token fingerprint', 'INVALID_REFRESH_TOKEN_FINGERPRINT', 401);
     }
 
     const user = await this.userRepository.findById(currentRefreshToken.userId);

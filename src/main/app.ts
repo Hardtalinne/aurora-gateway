@@ -10,7 +10,7 @@ import type { AppContainer } from './container.js';
 import { createContainer } from './container.js';
 import { env } from './config/env.js';
 import { correlationIdMiddleware } from './http/correlation-id-middleware.js';
-import { httpMetricsMiddleware, metricsHandler } from './http/http-metrics.js';
+import { httpMetricsMiddleware, metricsHandler, recordAuthErrorCodeMetric } from './http/http-metrics.js';
 import { createGlobalRateLimit } from './http/security-middleware.js';
 import { openApiDocument } from './http/openapi.js';
 import { healthRoutes } from './routes/health-routes.js';
@@ -48,8 +48,14 @@ export function createApp(container: AppContainer = createContainer()) {
   app.use(
     pinoHttp({
       level: env.LOG_LEVEL,
+      genReqId: (request, response) => {
+        const requestId = response.locals.requestId as string | undefined;
+
+        return requestId ?? request.headers['x-request-id'] ?? response.locals.correlationId;
+      },
       customProps: (_request, response) => ({
         correlationId: response.locals.correlationId,
+        requestId: response.locals.requestId,
       }),
       transport:
         env.NODE_ENV === 'development'
@@ -94,8 +100,14 @@ export function createApp(container: AppContainer = createContainer()) {
     });
   });
 
-  app.use((error: Error, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
+  app.use((error: Error, request: express.Request, response: express.Response, _next: express.NextFunction) => {
     if (error instanceof ApplicationError) {
+      if (env.METRICS_ENABLED && request.path.startsWith('/v1/auth/')) {
+        const route = `${request.baseUrl ?? ''}${request.route?.path ? String(request.route.path) : request.path}`;
+
+        recordAuthErrorCodeMetric(error.code, route, error.statusCode);
+      }
+
       response.status(error.statusCode).json({
         error: error.code,
         message: error.message,

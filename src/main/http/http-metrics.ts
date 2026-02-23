@@ -30,12 +30,29 @@ const requestDurationSeconds = new Histogram({
   registers: [registry],
 });
 
+const authErrorCodesTotal = new Counter({
+  name: `${env.METRICS_PREFIX}auth_error_codes_total`,
+  help: 'Total de erros de autenticação por código de aplicação',
+  labelNames: ['code', 'route', 'status_code'] as const,
+  registers: [registry],
+});
+
 function getRouteLabel(request: Parameters<RequestHandler>[0]): string {
+  const baseUrl = request.baseUrl ?? '';
+
   if (request.route?.path) {
-    return String(request.route.path);
+    return `${baseUrl}${String(request.route.path)}`;
   }
 
-  return request.path || 'unknown';
+  return `${baseUrl}${request.path || 'unknown'}`;
+}
+
+export function recordAuthErrorCodeMetric(code: string, route: string, statusCode: number): void {
+  authErrorCodesTotal.inc({
+    code,
+    route,
+    status_code: String(statusCode),
+  });
 }
 
 export const httpMetricsMiddleware: RequestHandler = (request, response, next) => {

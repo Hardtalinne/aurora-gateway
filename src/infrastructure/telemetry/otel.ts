@@ -1,6 +1,7 @@
 import { diag, DiagConsoleLogger, DiagLogLevel } from '@opentelemetry/api';
-import { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentations-node';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
+import { ExpressInstrumentation } from '@opentelemetry/instrumentation-express';
+import { HttpInstrumentation } from '@opentelemetry/instrumentation-http';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 
 import { env } from '../../main/config/env.js';
@@ -31,7 +32,7 @@ export async function startTelemetry(): Promise<void> {
   sdk = new NodeSDK({
     serviceName: env.APP_NAME,
     traceExporter: buildTraceExporter(),
-    instrumentations: [getNodeAutoInstrumentations()],
+    instrumentations: [new HttpInstrumentation(), new ExpressInstrumentation()],
   });
 
   await sdk.start();
