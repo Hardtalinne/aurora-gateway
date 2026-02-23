@@ -20,7 +20,13 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
-    "prisma:seed": "tsx prisma/seed.ts"
+    "prisma:seed": "tsx prisma/seed.ts",
+    "deps:up": "docker compose up -d postgres redis",
+    "deps:wait": "bash ./scripts/wait-for-services.sh",
+    "deps:down": "docker compose down",
+    "deps:logs": "docker compose logs -f postgres redis",
+    "db:setup": "npm run prisma:generate && npm run prisma:migrate:deploy && npm run prisma:seed",
+    "bootstrap:local": "npm run deps:up && npm run deps:wait && npm run db:setup"
   },
   "dependencies": {
     "@prisma/client": "^6.16.3",
