@@ -62,6 +62,52 @@ describe('Auth routes', () => {
     expect(refreshBody.refreshToken).toBeTypeOf('string');
   });
 
+  it('returns current user claims on /v1/auth/me with valid bearer token', async () => {
+    const app = createApp();
+
+    const loginResponse = await request(app).post('/v1/auth/login').send({
+      email: 'admin@aurora.local',
+      password: 'change-me-123',
+    });
+
+    const loginBody = loginResponse.body as LoginResponseBody;
+
+    const meResponse = await request(app)
+      .get('/v1/auth/me')
+      .set('authorization', `Bearer ${loginBody.accessToken}`);
+
+    expect(meResponse.status).toBe(200);
+
+    const meBody = meResponse.body as ValidateResponseBody;
+    expect(meBody.email).toBe('admin@aurora.local');
+  });
+
+  it('blocks /v1/auth/me without token', async () => {
+    const app = createApp();
+
+    const meResponse = await request(app).get('/v1/auth/me');
+
+    expect(meResponse.status).toBe(401);
+  });
+
+  it('allows admin route for admin token', async () => {
+    const app = createApp();
+
+    const loginResponse = await request(app).post('/v1/auth/login').send({
+      email: 'admin@aurora.local',
+      password: 'change-me-123',
+    });
+
+    const loginBody = loginResponse.body as LoginResponseBody;
+
+    const adminResponse = await request(app)
+      .get('/v1/admin/ping')
+      .set('authorization', `Bearer ${loginBody.accessToken}`);
+
+    expect(adminResponse.status).toBe(200);
+    expect(adminResponse.body).toEqual({ status: 'ok', scope: 'admin' });
+  });
+
   it('exposes public keys at JWKS endpoint', async () => {
     const app = createApp();
 
