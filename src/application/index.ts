@@ -5,4 +5,5 @@ export * from './ports/token-service.js';
 export * from './ports/user-repository.js';
 export * from './use-cases/login-use-case.js';
 export * from './use-cases/refresh-token-use-case.js';
+export * from './use-cases/get-jwks-use-case.js';
 export * from './use-cases/validate-token-use-case.js';

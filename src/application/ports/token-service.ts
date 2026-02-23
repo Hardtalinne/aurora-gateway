@@ -20,4 +20,5 @@ export interface TokenService {
   generateAccessToken(payload: AccessTokenPayload): Promise<string>;
   generateRefreshToken(payload: RefreshTokenPayload): Promise<string>;
   verifyAccessToken(token: string): Promise<ValidatedAccessToken>;
+  getJwks(): Promise<{ keys: Array<Record<string, unknown>> }>;
 }
