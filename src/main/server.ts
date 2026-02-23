@@ -1,10 +1,39 @@
 import { createServer } from 'node:http';
 
+import { hash } from 'bcryptjs';
+
 import { createApp } from './app.js';
 import { env } from './config/env.js';
+import { prisma } from '../infrastructure/repositories/prisma/prisma-client.js';
+
+async function ensureDefaultAdminUser(): Promise<void> {
+  if (env.PERSISTENCE_DRIVER !== 'prisma') {
+    return;
+  }
+
+  const existingAdmin = await prisma.user.findUnique({
+    where: { email: env.ADMIN_SEED_EMAIL },
+  });
+
+  if (existingAdmin) {
+    return;
+  }
+
+  const passwordHash = await hash(env.ADMIN_SEED_PASSWORD, 12);
+
+  await prisma.user.create({
+    data: {
+      email: env.ADMIN_SEED_EMAIL,
+      passwordHash,
+      roles: ['admin'],
+    },
+  });
+}
 
 const app = createApp();
 const server = createServer(app);
+
+await ensureDefaultAdminUser();
 
 server.listen(env.PORT, () => {
   console.log(`${env.APP_NAME} listening on port ${env.PORT}`);
@@ -12,13 +41,19 @@ server.listen(env.PORT, () => {
 
 const shutdown = () => {
   server.close((error) => {
-    if (error) {
-      console.error('Graceful shutdown failed', error);
-      process.exitCode = 1;
-      return;
-    }
+    void (async () => {
+      if (error) {
+        console.error('Graceful shutdown failed', error);
+        process.exitCode = 1;
+        return;
+      }
 
-    process.exitCode = 0;
+      if (env.PERSISTENCE_DRIVER === 'prisma') {
+        await prisma.$disconnect();
+      }
+
+      process.exitCode = 0;
+    })();
   });
 };
 
