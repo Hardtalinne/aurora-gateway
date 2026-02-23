@@ -32,16 +32,28 @@ RS256 is used to separate signing (private key) from verification (public key), 
 - Default TTL: 604800 seconds (`REFRESH_TOKEN_TTL_SECONDS`)
 - Rotation applied on refresh flow
 - Revocation supported by token and by user
+- Client-bound fingerprint validation on refresh (`IP + User-Agent` hashed with SHA-256)
 
 ## Key Management
 
 Current state:
-- active key pair available for RS256 signing and JWKS publication.
+- active signing key plus retained previous keys in JWKS during overlap window.
 
 Recommended production strategy:
 - maintain at least two keys during rotation window (active + previous),
 - keep previous public key in JWKS until old tokens expire,
 - automate key versioning with `kid` and retention policy.
+
+Implemented rotation controls:
+- automatic key rotation interval via `JWT_KEY_ROTATION_INTERVAL_SECONDS`,
+- `kid`-based verification against active/retained keyring,
+- formal operational guidance in `docs/key-rotation-runbook.md`.
+
+## Secrets Management
+
+- Production secrets policy is defined in `docs/secrets-management.md`.
+- Secret manager is mandatory for production credentials and signing secrets.
+- Production boot now fails fast for insecure placeholder defaults and invalid OAuth2 secret configuration.
 
 ## API Protection Controls
 
@@ -79,6 +91,12 @@ Recommended production strategy:
 - Token validation checks revocation blocklist before trust
 - Readiness endpoint can expose dependency degradation impacting auth flows
 
+## Vulnerability Exception Process
+
+- CI gate uses `npm run security:audit:ci` and blocks merge on high/critical findings.
+- Temporary exceptions must follow `docs/security-exception-policy.md`.
+- Every exception requires owner, compensating controls and hard deadline.
+
 ## Production Hardening Checklist
 
 - Enforce HTTPS end-to-end (client to edge and edge to app)
@@ -93,6 +111,5 @@ Recommended production strategy:
 
 ## Known Gaps and Next Steps
 
-- OAuth2/OIDC provider integration is pending
-- OpenTelemetry traces and metrics are pending
-- Formal key rotation playbook should be documented in ADR-004 and implemented operationally
+- Refresh fingerprint currently uses `IP + User-Agent`; device-binding can be strengthened further if needed.
+- Key lifecycle is automated, but emergency rollover drills should be executed periodically.

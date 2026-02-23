@@ -27,7 +27,7 @@ Suggested normalized profile shape:
 - emailVerified
 - displayName
 
-## Route Contract (planned)
+## Route Contract (implemented)
 
 - `GET /v1/auth/oauth2/:provider`
   - validates provider,
@@ -39,6 +39,12 @@ Suggested normalized profile shape:
   - exchanges code,
   - resolves or creates local user,
   - issues local access/refresh tokens.
+
+Current implementation references:
+- routes: `src/main/routes/auth-routes.ts`
+- start flow use case: `src/application/use-cases/start-oauth2-use-case.ts`
+- callback use case: `src/application/use-cases/oauth2-callback-use-case.ts`
+- integration tests: `test/integration/oauth2-callback.spec.ts`
 
 ## Security Requirements
 

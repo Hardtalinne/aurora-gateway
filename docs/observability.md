@@ -1,6 +1,6 @@
 # Observability Guide
 
-This document describes logging, health monitoring, and planned telemetry strategy for aurora-gateway.
+This document describes logging, health monitoring, and telemetry strategy in use for aurora-gateway.
 
 ## Goals
 
@@ -25,6 +25,20 @@ This document describes logging, health monitoring, and planned telemetry strate
   - cache check (memory/redis)
 
 Readiness returns 503 when required dependencies are down.
+
+### Metrics Endpoint
+
+- `GET /metrics` exposed when `METRICS_ENABLED=true`
+- default runtime/process metrics via `prom-client`
+- custom HTTP metrics include:
+  - `${METRICS_PREFIX}http_requests_total`
+  - `${METRICS_PREFIX}http_request_duration_seconds`
+
+### OpenTelemetry Traces
+
+- telemetry bootstrap controlled by `OTEL_ENABLED`
+- OTLP HTTP exporter configurable via `OTEL_EXPORTER_OTLP_ENDPOINT`
+- auto-instrumentation enabled through OpenTelemetry Node SDK
 
 ## Operational Logging Practices
 
@@ -52,13 +66,17 @@ Create alerts for:
 - unusual 429 spikes on login/refresh routes
 - readiness failures over rolling window
 
-## Planned Telemetry Expansion (OpenTelemetry)
+Formal definitions for SLO targets and alert rules are documented in `docs/slo-alerting.md`.
+Incident response procedure is documented in `docs/runbooks/auth-incident-response.md`.
+Provider setup and versioned monitoring assets are documented in `docs/monitoring-provider-setup.md`.
 
-Target implementation:
-- traces exported with OTLP
-- metrics exposed for Prometheus/Grafana
-- route-level latency and error counters
-- dependency spans for PostgreSQL and Redis operations
+## Telemetry Expansion Opportunities
+
+Current baseline is active (logs + metrics + traces).
+Recommended next improvements:
+- route-focused SLO dashboards by auth flow,
+- explicit alerts for OAuth2 conflict/error families,
+- deeper dependency spans for critical persistence paths.
 
 Suggested initial metrics:
 - `http_server_requests_total` by route/status
@@ -77,7 +95,5 @@ For incident triage:
 
 ## Next Steps
 
-- add OpenTelemetry SDK bootstrap and exporters,
-- add metrics endpoint or exporter configuration,
 - document standard log schema and retention policy,
-- create runbook for auth incident triage.
+- review SLO thresholds monthly based on observed production behavior.

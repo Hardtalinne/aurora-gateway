@@ -11,7 +11,6 @@ In scope:
 - dependency interactions with PostgreSQL and Redis.
 
 Out of scope (current phase):
-- OAuth2/OIDC external provider flows,
 - inter-service mTLS policy,
 - external WAF policy configuration.
 
@@ -21,6 +20,7 @@ Out of scope (current phase):
 - Access tokens and refresh tokens
 - JWT signing private key
 - Public keys and key IDs (`kid`)
+- OAuth2 identity linkage (`provider`, `providerUserId`, `userId`)
 - User and token persistence in PostgreSQL
 - Revocation blocklist in Redis
 
@@ -29,6 +29,7 @@ Out of scope (current phase):
 - External client -> API gateway
 - API gateway -> PostgreSQL
 - API gateway -> Redis
+- API gateway -> OAuth2 external providers
 - API gateway -> deployment platform (secrets, network, ingress)
 
 ## STRIDE Analysis
@@ -40,7 +41,7 @@ Out of scope (current phase):
 | Repudiation | Actor denies a sensitive auth action | Forensic gaps | Structured logs + correlation ID | Medium |
 | Information Disclosure | Error details leak internals | Reconnaissance and exploit chaining | Controlled error responses, no stack traces in production path | Medium |
 | Denial of Service | Login/refresh flooding | Auth endpoint saturation | Global and auth-specific rate limiting | Medium |
-| Elevation of Privilege | Stolen refresh token reused | Session takeover | Refresh rotation + revoke + access `jti` blocklist | Medium |
+| Elevation of Privilege | Stolen refresh token reused | Session takeover | Refresh rotation + revoke + access `jti` blocklist + client fingerprint validation | Medium |
 
 ## Abuse Cases
 
@@ -59,10 +60,16 @@ Out of scope (current phase):
 ### 3) Refresh Token Theft
 
 - Attack: exfiltrated refresh token reused from another environment.
-- Controls: refresh token rotation and server-side revocation.
-- Improvement: bind refresh token to device context (user-agent and IP fingerprint).
+- Controls: refresh token rotation, server-side revocation, and fingerprint check (`IP + User-Agent` hash).
+- Improvement: stronger device binding policy for high-risk environments.
 
-### 4) Dependency Outage Impact
+### 4) OAuth2 Implicit Relink
+
+- Attack: linking a different provider account to an already-linked local identity.
+- Controls: explicit conflict (`OAUTH2_IDENTITY_CONFLICT`) and provider/account uniqueness constraints.
+- Improvement: explicit audited unlink/relink operational flow.
+
+### 5) Dependency Outage Impact
 
 - Attack/failure mode: Redis/PostgreSQL outage degrades auth behavior.
 - Controls: readiness includes dependency health and returns 503 when needed.
@@ -86,8 +93,9 @@ Medium priority:
 - Rapid increase in 401/429 rates
 - Readiness degradation for Redis/PostgreSQL checks
 
-## Planned Risk Reductions
+## Implemented Risk Reductions (2026-02-23)
 
-- Implement OAuth2/OIDC with PKCE and strict redirect validation
-- Add OpenTelemetry traces and metric alerts for auth routes
-- Define and automate key rotation lifecycle with overlap window
+- Security analytics expanded with explicit metric `auth_error_codes_total` for auth error codes.
+- Fingerprint mismatch events are classified as `INVALID_REFRESH_TOKEN_FINGERPRINT` for dedicated monitoring.
+- Periodic emergency key-rotation drill process formalized in `docs/runbooks/key-rotation-drill.md`.
+- Explicit alerting SLO rules added for fingerprint mismatch anomaly and OAuth2 identity conflict anomaly.
