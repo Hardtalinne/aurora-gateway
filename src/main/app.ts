@@ -10,6 +10,7 @@ import type { AppContainer } from './container.js';
 import { createContainer } from './container.js';
 import { env } from './config/env.js';
 import { correlationIdMiddleware } from './http/correlation-id-middleware.js';
+import { httpMetricsMiddleware, metricsHandler } from './http/http-metrics.js';
 import { createGlobalRateLimit } from './http/security-middleware.js';
 import { openApiDocument } from './http/openapi.js';
 import { healthRoutes } from './routes/health-routes.js';
@@ -39,6 +40,11 @@ export function createApp(container: AppContainer = createContainer()) {
   app.use(createGlobalRateLimit());
   app.use(express.json({ limit: '1mb' }));
   app.use(correlationIdMiddleware);
+
+  if (env.METRICS_ENABLED) {
+    app.use(httpMetricsMiddleware);
+  }
+
   app.use(
     pinoHttp({
       level: env.LOG_LEVEL,
@@ -71,6 +77,10 @@ export function createApp(container: AppContainer = createContainer()) {
   app.get('/openapi.json', (_request, response) => {
     response.status(200).json(openApiDocument);
   });
+
+  if (env.METRICS_ENABLED) {
+    app.get('/metrics', metricsHandler);
+  }
 
   app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
 

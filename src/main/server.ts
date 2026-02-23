@@ -6,6 +6,7 @@ import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { prisma } from '../infrastructure/repositories/prisma/prisma-client.js';
 import { getRedisClient } from '../infrastructure/repositories/redis/redis-client.js';
+import { shutdownTelemetry, startTelemetry } from '../infrastructure/telemetry/otel.js';
 
 async function ensureDefaultAdminUser(): Promise<void> {
   if (env.PERSISTENCE_DRIVER !== 'prisma') {
@@ -31,10 +32,11 @@ async function ensureDefaultAdminUser(): Promise<void> {
   });
 }
 
+await startTelemetry();
+await ensureDefaultAdminUser();
+
 const app = createApp();
 const server = createServer(app);
-
-await ensureDefaultAdminUser();
 
 server.listen(env.PORT, () => {
   console.log(`${env.APP_NAME} listening on port ${env.PORT}`);
@@ -60,6 +62,8 @@ const shutdown = () => {
           await redisClient.quit();
         }
       }
+
+      await shutdownTelemetry();
 
       process.exitCode = 0;
     })();

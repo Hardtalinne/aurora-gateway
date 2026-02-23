@@ -3,11 +3,25 @@ import { z } from 'zod';
 
 loadEnv();
 
+const booleanFromEnv = z
+  .union([z.boolean(), z.string()])
+  .transform((value) => {
+    if (typeof value === 'boolean') {
+      return value;
+    }
+
+    return value.toLowerCase() === 'true';
+  });
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
   APP_NAME: z.string().min(1).default('aurora-gateway'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+  OTEL_ENABLED: booleanFromEnv.default(false),
+  OTEL_EXPORTER_OTLP_ENDPOINT: z.string().url().optional(),
+  METRICS_ENABLED: booleanFromEnv.default(true),
+  METRICS_PREFIX: z.string().min(1).default('aurora_gateway_'),
   PERSISTENCE_DRIVER: z.enum(['memory', 'prisma']).default('memory'),
   DATABASE_URL: z.string().optional(),
   CACHE_DRIVER: z.enum(['memory', 'redis']).default('memory'),
