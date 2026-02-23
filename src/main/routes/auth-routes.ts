@@ -1,8 +1,23 @@
 import { Router } from 'express';
 
 import { ApplicationError } from '../../application/errors/application-error.js';
+import type { OAuth2ProviderName } from '../../application/ports/oauth2-provider.js';
 import { createAuthGuard, createAuthRateLimit } from '../http/security-middleware.js';
 import type { AppContainer } from '../container.js';
+
+const SUPPORTED_OAUTH2_PROVIDERS: OAuth2ProviderName[] = ['google', 'github'];
+
+function parseOAuth2Provider(rawProvider: unknown): OAuth2ProviderName {
+  if (typeof rawProvider !== 'string') {
+    throw new ApplicationError('Unsupported OAuth2 provider', 'UNSUPPORTED_OAUTH2_PROVIDER', 400);
+  }
+
+  if (SUPPORTED_OAUTH2_PROVIDERS.includes(rawProvider as OAuth2ProviderName)) {
+    return rawProvider as OAuth2ProviderName;
+  }
+
+  throw new ApplicationError('Unsupported OAuth2 provider', 'UNSUPPORTED_OAUTH2_PROVIDER', 400);
+}
 
 export function createAuthRoutes(container: AppContainer): Router {
   const authRoutes = Router();
@@ -83,6 +98,39 @@ export function createAuthRoutes(container: AppContainer): Router {
 
   authRoutes.get('/auth/me', authGuard, (request, response) => {
     response.status(200).json(response.locals.auth);
+  });
+
+  authRoutes.get('/auth/oauth2/:provider', authRateLimit, async (request, response, next) => {
+    try {
+      const provider = parseOAuth2Provider(request.params.provider);
+      const result = await container.startOAuth2UseCase.execute({ provider });
+
+      response.redirect(302, result.authorizationUrl);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  authRoutes.get('/auth/oauth2/:provider/callback', authRateLimit, async (request, response, next) => {
+    try {
+      const provider = parseOAuth2Provider(request.params.provider);
+      const code = request.query.code;
+      const state = request.query.state;
+
+      if (typeof code !== 'string' || typeof state !== 'string' || !code || !state) {
+        throw new ApplicationError('Code and state are required', 'INVALID_OAUTH2_CALLBACK_INPUT', 400);
+      }
+
+      const result = await container.oauth2CallbackUseCase.execute({
+        provider,
+        code,
+        state,
+      });
+
+      response.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
   });
 
   return authRoutes;

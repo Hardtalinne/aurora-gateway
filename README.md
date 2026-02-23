@@ -72,6 +72,12 @@ npm run dev
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | - | não | Endpoint OTLP HTTP para export de traces |
 | `METRICS_ENABLED` | `true` | não | Habilita middleware e endpoint `/metrics` |
 | `METRICS_PREFIX` | `aurora_gateway_` | não | Prefixo das métricas Prometheus |
+| `OAUTH2_ENABLED` | `false` | não | Habilita rotas OAuth2 no gateway |
+| `OAUTH2_CALLBACK_BASE_URL` | `http://localhost:3000` | quando `OAUTH2_ENABLED=true` | Base URL para callbacks OAuth2 |
+| `GOOGLE_CLIENT_ID` | - | quando provider google habilitado | Client ID OAuth2 Google |
+| `GOOGLE_CLIENT_SECRET` | - | quando provider google habilitado | Client Secret OAuth2 Google |
+| `GITHUB_CLIENT_ID` | - | quando provider github habilitado | Client ID OAuth2 GitHub |
+| `GITHUB_CLIENT_SECRET` | - | quando provider github habilitado | Client Secret OAuth2 GitHub |
 | `PERSISTENCE_DRIVER` | `memory` | não | Driver de persistência (`memory` ou `prisma`) |
 | `DATABASE_URL` | - | quando `prisma` | Connection string do PostgreSQL |
 | `CACHE_DRIVER` | `memory` | não | Driver de cache/blocklist (`memory` ou `redis`) |
@@ -131,6 +137,8 @@ npm run dev
 - `POST /v1/auth/revoke` (autenticado)
 - `GET /v1/auth/validate`
 - `GET /v1/auth/me` (autenticado)
+- `GET /v1/auth/oauth2/:provider`
+- `GET /v1/auth/oauth2/:provider/callback`
 - `GET /v1/admin/ping` (role `admin`)
 
 ## Testing

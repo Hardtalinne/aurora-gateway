@@ -41,6 +41,17 @@ export const openApiDocument = {
         },
       },
     },
+    '/metrics': {
+      get: {
+        tags: ['Health'],
+        summary: 'Prometheus metrics',
+        responses: {
+          '200': {
+            description: 'Metrics exposition format',
+          },
+        },
+      },
+    },
     '/.well-known/jwks.json': {
       get: {
         tags: ['System'],
@@ -165,6 +176,65 @@ export const openApiDocument = {
         responses: {
           '200': { description: 'Current auth claims' },
           '401': { description: 'Unauthorized' },
+        },
+      },
+    },
+    '/v1/auth/oauth2/{provider}': {
+      get: {
+        tags: ['Auth'],
+        summary: 'Start OAuth2 authorization flow',
+        parameters: [
+          {
+            in: 'path',
+            name: 'provider',
+            required: true,
+            schema: {
+              type: 'string',
+              enum: ['google', 'github'],
+            },
+          },
+        ],
+        responses: {
+          '302': { description: 'Redirect to provider authorization URL' },
+          '400': { description: 'Provider unavailable or invalid' },
+        },
+      },
+    },
+    '/v1/auth/oauth2/{provider}/callback': {
+      get: {
+        tags: ['Auth'],
+        summary: 'Handle OAuth2 provider callback',
+        parameters: [
+          {
+            in: 'path',
+            name: 'provider',
+            required: true,
+            schema: {
+              type: 'string',
+              enum: ['google', 'github'],
+            },
+          },
+          {
+            in: 'query',
+            name: 'code',
+            required: true,
+            schema: {
+              type: 'string',
+            },
+          },
+          {
+            in: 'query',
+            name: 'state',
+            required: true,
+            schema: {
+              type: 'string',
+            },
+          },
+        ],
+        responses: {
+          '200': { description: 'Local token pair issued' },
+          '400': { description: 'Invalid callback input' },
+          '401': { description: 'Invalid state or provider exchange failed' },
         },
       },
     },

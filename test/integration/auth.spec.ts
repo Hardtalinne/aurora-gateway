@@ -150,4 +150,22 @@ describe('Auth routes', () => {
     expect(Array.isArray(jwksBody.keys)).toBe(true);
     expect(jwksBody.keys.length).toBeGreaterThan(0);
   });
+
+  it('returns 400 for unsupported OAuth2 provider', async () => {
+    const app = createApp();
+
+    const response = await request(app).get('/v1/auth/oauth2/invalid-provider');
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe('UNSUPPORTED_OAUTH2_PROVIDER');
+  });
+
+  it('returns 400 when OAuth2 provider is not configured', async () => {
+    const app = createApp();
+
+    const response = await request(app).get('/v1/auth/oauth2/google');
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe('OAUTH2_PROVIDER_UNAVAILABLE');
+  });
 });
