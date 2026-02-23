@@ -40,6 +40,7 @@ const envSchema = z.object({
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().positive().default(100),
   AUTH_RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().positive().default(20),
   JWT_SECRET: z.string().min(32).default('change-this-development-secret-key-123'),
+  JWT_KEY_ROTATION_INTERVAL_SECONDS: z.coerce.number().int().positive().default(86400),
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
   REFRESH_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(604800),
 });

@@ -62,6 +62,30 @@ describe('Auth routes', () => {
     expect(refreshBody.refreshToken).toBeTypeOf('string');
   });
 
+  it('rejects refresh token when client fingerprint changes', async () => {
+    const app = createApp();
+
+    const loginResponse = await request(app)
+      .post('/v1/auth/login')
+      .set('user-agent', 'agent-a')
+      .send({
+        email: 'admin@aurora.local',
+        password: 'change-me-123',
+      });
+
+    const loginBody = loginResponse.body as LoginResponseBody;
+
+    const refreshResponse = await request(app)
+      .post('/v1/auth/refresh')
+      .set('user-agent', 'agent-b')
+      .send({
+        refreshToken: loginBody.refreshToken,
+      });
+
+    expect(refreshResponse.status).toBe(401);
+    expect(refreshResponse.body.error).toBe('INVALID_REFRESH_TOKEN');
+  });
+
   it('returns current user claims on /v1/auth/me with valid bearer token', async () => {
     const app = createApp();
 

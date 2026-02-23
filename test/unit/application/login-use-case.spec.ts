@@ -55,6 +55,8 @@ describe('LoginUseCase', () => {
     const result = await useCase.execute({
       email: 'user@example.com',
       password: 'password',
+      clientIp: '127.0.0.1',
+      userAgent: 'vitest-agent',
     });
 
     expect(result).toEqual({
@@ -71,6 +73,8 @@ describe('LoginUseCase', () => {
       useCase.execute({
         email: 'missing@example.com',
         password: 'password',
+        clientIp: '127.0.0.1',
+        userAgent: 'vitest-agent',
       }),
     ).rejects.toBeInstanceOf(ApplicationError);
   });
@@ -88,6 +92,8 @@ describe('LoginUseCase', () => {
       useCase.execute({
         email: 'user@example.com',
         password: 'wrong-password',
+        clientIp: '127.0.0.1',
+        userAgent: 'vitest-agent',
       }),
     ).rejects.toBeInstanceOf(ApplicationError);
   });

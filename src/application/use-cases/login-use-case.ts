@@ -1,4 +1,5 @@
 import { RefreshToken } from '../../domain/entities/refresh-token.js';
+import { createHash } from 'node:crypto';
 
 import { ApplicationError } from '../errors/application-error.js';
 import type { HashService } from '../ports/hash-service.js';
@@ -9,6 +10,8 @@ import type { UserRepository } from '../ports/user-repository.js';
 export interface LoginInput {
   email: string;
   password: string;
+  clientIp: string;
+  userAgent: string;
 }
 
 export interface LoginOutput {
@@ -45,10 +48,12 @@ export class LoginUseCase {
     });
 
     const refreshTokenValue = await this.tokenService.generateRefreshToken({ sub: user.id });
+    const clientFingerprintHash = LoginUseCase.generateClientFingerprintHash(input.clientIp, input.userAgent);
 
     const refreshToken = RefreshToken.issue({
       userId: user.id,
       token: refreshTokenValue,
+      clientFingerprintHash,
       ttlInSeconds: this.refreshTokenTtlInSeconds,
     });
 
@@ -58,5 +63,12 @@ export class LoginUseCase {
       accessToken,
       refreshToken: refreshToken.token,
     };
+  }
+
+  private static generateClientFingerprintHash(clientIp: string, userAgent: string): string {
+    const normalizedIp = clientIp.trim() || 'unknown-ip';
+    const normalizedUserAgent = userAgent.trim().toLowerCase() || 'unknown-ua';
+
+    return createHash('sha256').update(`${normalizedIp}|${normalizedUserAgent}`).digest('hex');
   }
 }

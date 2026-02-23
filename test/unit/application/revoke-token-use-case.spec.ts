@@ -22,6 +22,7 @@ describe('RevokeTokenUseCase', () => {
     const token = RefreshToken.issue({
       userId: 'user-1',
       token: 'refresh-token',
+      clientFingerprintHash: 'fingerprint-hash-123',
       ttlInSeconds: 3600,
     });
 

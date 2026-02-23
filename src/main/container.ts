@@ -93,7 +93,11 @@ export function createContainer(options: CreateContainerOptions = {}): AppContai
     : new InMemoryAccessTokenBlocklistStore();
 
   const hashService = new BcryptHashService();
-  const tokenService = new JwtTokenService(env.ACCESS_TOKEN_TTL_SECONDS, env.REFRESH_TOKEN_TTL_SECONDS);
+  const tokenService = new JwtTokenService(
+    env.ACCESS_TOKEN_TTL_SECONDS,
+    env.REFRESH_TOKEN_TTL_SECONDS,
+    env.JWT_KEY_ROTATION_INTERVAL_SECONDS,
+  );
   const oauth2Providers = options.oauth2Providers ?? buildOAuth2Providers();
   const oauth2StateStore = new InMemoryOAuth2StateStore();
   const oauth2CallbackBaseUrl = env.OAUTH2_CALLBACK_BASE_URL ?? `http://localhost:${env.PORT}`;

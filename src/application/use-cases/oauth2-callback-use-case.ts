@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 import { RefreshToken } from '../../domain/entities/refresh-token.js';
 import { User } from '../../domain/entities/user.js';
@@ -15,6 +15,8 @@ export interface OAuth2CallbackInput {
   provider: OAuth2ProviderName;
   code: string;
   state: string;
+  clientIp: string;
+  userAgent: string;
 }
 
 export interface OAuth2CallbackOutput {
@@ -72,10 +74,15 @@ export class OAuth2CallbackUseCase {
     });
 
     const refreshTokenValue = await this.tokenService.generateRefreshToken({ sub: user.id });
+    const clientFingerprintHash = OAuth2CallbackUseCase.generateClientFingerprintHash(
+      input.clientIp,
+      input.userAgent,
+    );
 
     const refreshToken = RefreshToken.issue({
       userId: user.id,
       token: refreshTokenValue,
+      clientFingerprintHash,
       ttlInSeconds: this.refreshTokenTtlInSeconds,
     });
 
@@ -85,6 +92,13 @@ export class OAuth2CallbackUseCase {
       accessToken,
       refreshToken: refreshToken.token,
     };
+  }
+
+  private static generateClientFingerprintHash(clientIp: string, userAgent: string): string {
+    const normalizedIp = clientIp.trim() || 'unknown-ip';
+    const normalizedUserAgent = userAgent.trim().toLowerCase() || 'unknown-ua';
+
+    return createHash('sha256').update(`${normalizedIp}|${normalizedUserAgent}`).digest('hex');
   }
 
   private getProviderRedirectUri(provider: OAuth2ProviderName): string {

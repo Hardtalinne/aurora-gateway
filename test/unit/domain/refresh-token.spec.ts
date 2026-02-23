@@ -7,6 +7,7 @@ describe('RefreshToken entity', () => {
     const refreshToken = RefreshToken.issue({
       userId: 'user-1',
       token: 'refresh-token-123',
+      clientFingerprintHash: 'fingerprint-hash-123',
       ttlInSeconds: 3600,
     });
 
@@ -19,6 +20,7 @@ describe('RefreshToken entity', () => {
     const refreshToken = RefreshToken.issue({
       userId: 'user-1',
       token: 'refresh-token-123',
+      clientFingerprintHash: 'fingerprint-hash-123',
       ttlInSeconds: 3600,
     });
 
@@ -32,6 +34,7 @@ describe('RefreshToken entity', () => {
     const refreshToken = RefreshToken.issue({
       userId: 'user-1',
       token: 'refresh-token-123',
+      clientFingerprintHash: 'fingerprint-hash-123',
       ttlInSeconds: 1,
     });
 

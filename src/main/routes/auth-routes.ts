@@ -27,12 +27,14 @@ export function createAuthRoutes(container: AppContainer): Router {
   authRoutes.post('/auth/login', authRateLimit, async (request, response, next) => {
     try {
       const { email, password } = request.body as { email?: string; password?: string };
+      const clientIp = request.ip ?? 'unknown-ip';
+      const userAgent = request.header('user-agent') ?? 'unknown-ua';
 
       if (!email || !password) {
         throw new ApplicationError('Email and password are required', 'INVALID_LOGIN_INPUT', 400);
       }
 
-      const result = await container.loginUseCase.execute({ email, password });
+      const result = await container.loginUseCase.execute({ email, password, clientIp, userAgent });
 
       response.status(200).json(result);
     } catch (error) {
@@ -43,12 +45,14 @@ export function createAuthRoutes(container: AppContainer): Router {
   authRoutes.post('/auth/refresh', authRateLimit, async (request, response, next) => {
     try {
       const { refreshToken } = request.body as { refreshToken?: string };
+      const clientIp = request.ip ?? 'unknown-ip';
+      const userAgent = request.header('user-agent') ?? 'unknown-ua';
 
       if (!refreshToken) {
         throw new ApplicationError('Refresh token is required', 'INVALID_REFRESH_INPUT', 400);
       }
 
-      const result = await container.refreshTokenUseCase.execute({ refreshToken });
+      const result = await container.refreshTokenUseCase.execute({ refreshToken, clientIp, userAgent });
 
       response.status(200).json(result);
     } catch (error) {
@@ -116,6 +120,8 @@ export function createAuthRoutes(container: AppContainer): Router {
       const provider = parseOAuth2Provider(request.params.provider);
       const code = request.query.code;
       const state = request.query.state;
+      const clientIp = request.ip ?? 'unknown-ip';
+      const userAgent = request.header('user-agent') ?? 'unknown-ua';
 
       if (typeof code !== 'string' || typeof state !== 'string' || !code || !state) {
         throw new ApplicationError('Code and state are required', 'INVALID_OAUTH2_CALLBACK_INPUT', 400);
@@ -125,6 +131,8 @@ export function createAuthRoutes(container: AppContainer): Router {
         provider,
         code,
         state,
+        clientIp,
+        userAgent,
       });
 
       response.status(200).json(result);

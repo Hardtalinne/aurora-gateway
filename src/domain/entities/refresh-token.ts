@@ -6,6 +6,7 @@ export interface RefreshTokenProps {
   id: TokenId;
   userId: UserId;
   token: string;
+  clientFingerprintHash: string;
   expiresAt: Date;
   revokedAt?: Date;
 }
@@ -13,7 +14,12 @@ export interface RefreshTokenProps {
 export class RefreshToken {
   private constructor(private props: RefreshTokenProps) { }
 
-  public static issue(params: { userId: string; token: string; ttlInSeconds: number }): RefreshToken {
+  public static issue(params: {
+    userId: string;
+    token: string;
+    clientFingerprintHash: string;
+    ttlInSeconds: number;
+  }): RefreshToken {
     if (params.ttlInSeconds <= 0) {
       throw new DomainError('Refresh token TTL must be greater than zero', 'INVALID_REFRESH_TOKEN_TTL');
     }
@@ -22,10 +28,15 @@ export class RefreshToken {
       throw new DomainError('Refresh token value cannot be empty', 'INVALID_REFRESH_TOKEN');
     }
 
+    if (!params.clientFingerprintHash.trim()) {
+      throw new DomainError('Refresh token fingerprint cannot be empty', 'INVALID_REFRESH_TOKEN_FINGERPRINT');
+    }
+
     return new RefreshToken({
       id: TokenId.generate(),
       userId: UserId.create(params.userId),
       token: params.token,
+      clientFingerprintHash: params.clientFingerprintHash,
       expiresAt: new Date(Date.now() + params.ttlInSeconds * 1000),
     });
   }
@@ -44,6 +55,10 @@ export class RefreshToken {
 
   public get token(): string {
     return this.props.token;
+  }
+
+  public get clientFingerprintHash(): string {
+    return this.props.clientFingerprintHash;
   }
 
   public get expiresAt(): Date {
@@ -68,5 +83,9 @@ export class RefreshToken {
 
   public isActive(referenceDate = new Date()): boolean {
     return !this.isRevoked() && !this.isExpired(referenceDate);
+  }
+
+  public matchesFingerprintHash(fingerprintHash: string): boolean {
+    return this.props.clientFingerprintHash === fingerprintHash;
   }
 }

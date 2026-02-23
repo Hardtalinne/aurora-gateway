@@ -86,6 +86,8 @@ describe('OAuth2CallbackUseCase', () => {
       provider: 'google',
       code: 'oauth-code',
       state: 'oauth-state',
+      clientIp: '127.0.0.1',
+      userAgent: 'vitest-agent',
     });
 
     expect(result).toEqual({
@@ -150,6 +152,8 @@ describe('OAuth2CallbackUseCase', () => {
       provider: 'google',
       code: 'oauth-code',
       state: 'oauth-state',
+      clientIp: '127.0.0.1',
+      userAgent: 'vitest-agent',
     });
 
     expect(userRepository.save).not.toHaveBeenCalled();
@@ -207,6 +211,8 @@ describe('OAuth2CallbackUseCase', () => {
       provider: 'google',
       code: 'oauth-code',
       state: 'oauth-state',
+      clientIp: '127.0.0.1',
+      userAgent: 'vitest-agent',
     });
 
     expect(userRepository.findByEmail).not.toHaveBeenCalled();
@@ -265,6 +271,8 @@ describe('OAuth2CallbackUseCase', () => {
         provider: 'google',
         code: 'oauth-code',
         state: 'oauth-state',
+        clientIp: '127.0.0.1',
+        userAgent: 'vitest-agent',
       }),
     ).rejects.toMatchObject({
       code: 'OAUTH2_IDENTITY_CONFLICT',
@@ -307,6 +315,8 @@ describe('OAuth2CallbackUseCase', () => {
         provider: 'google',
         code: 'oauth-code',
         state: 'oauth-state',
+        clientIp: '127.0.0.1',
+        userAgent: 'vitest-agent',
       }),
     ).rejects.toMatchObject({
       code: 'OAUTH2_PROFILE_INVALID',
@@ -357,6 +367,8 @@ describe('OAuth2CallbackUseCase', () => {
         provider: 'google',
         code: 'oauth-code',
         state: 'oauth-state',
+        clientIp: '127.0.0.1',
+        userAgent: 'vitest-agent',
       }),
     ).rejects.toMatchObject({
       code: 'OAUTH2_IDENTITY_INVALID',
@@ -394,6 +406,8 @@ describe('OAuth2CallbackUseCase', () => {
         provider: 'google',
         code: 'oauth-code',
         state: 'oauth-state',
+        clientIp: '127.0.0.1',
+        userAgent: 'vitest-agent',
       }),
     ).rejects.toMatchObject({
       code: 'INVALID_OAUTH2_STATE',
@@ -431,6 +445,8 @@ describe('OAuth2CallbackUseCase', () => {
         provider: 'google',
         code: 'oauth-code',
         state: 'oauth-state',
+        clientIp: '127.0.0.1',
+        userAgent: 'vitest-agent',
       }),
     ).rejects.toMatchObject({
       code: 'OAUTH2_REDIRECT_NOT_ALLOWED',

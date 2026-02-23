@@ -1,4 +1,5 @@
 import { RefreshToken } from '../../domain/entities/refresh-token.js';
+import { createHash } from 'node:crypto';
 
 import { ApplicationError } from '../errors/application-error.js';
 import type { RefreshTokenRepository } from '../ports/refresh-token-repository.js';
@@ -7,6 +8,8 @@ import type { UserRepository } from '../ports/user-repository.js';
 
 export interface RefreshTokenInput {
   refreshToken: string;
+  clientIp: string;
+  userAgent: string;
 }
 
 export interface RefreshTokenOutput {
@@ -29,6 +32,15 @@ export class RefreshTokenUseCase {
       throw new ApplicationError('Invalid refresh token', 'INVALID_REFRESH_TOKEN', 401);
     }
 
+    const clientFingerprintHash = RefreshTokenUseCase.generateClientFingerprintHash(
+      input.clientIp,
+      input.userAgent,
+    );
+
+    if (!currentRefreshToken.matchesFingerprintHash(clientFingerprintHash)) {
+      throw new ApplicationError('Invalid refresh token', 'INVALID_REFRESH_TOKEN', 401);
+    }
+
     const user = await this.userRepository.findById(currentRefreshToken.userId);
 
     if (!user) {
@@ -46,6 +58,7 @@ export class RefreshTokenUseCase {
     const newRefreshToken = RefreshToken.issue({
       userId: user.id,
       token: newRefreshTokenValue,
+      clientFingerprintHash,
       ttlInSeconds: this.refreshTokenTtlInSeconds,
     });
 
@@ -56,5 +69,12 @@ export class RefreshTokenUseCase {
       accessToken: newAccessToken,
       refreshToken: newRefreshToken.token,
     };
+  }
+
+  private static generateClientFingerprintHash(clientIp: string, userAgent: string): string {
+    const normalizedIp = clientIp.trim() || 'unknown-ip';
+    const normalizedUserAgent = userAgent.trim().toLowerCase() || 'unknown-ua';
+
+    return createHash('sha256').update(`${normalizedIp}|${normalizedUserAgent}`).digest('hex');
   }
 }

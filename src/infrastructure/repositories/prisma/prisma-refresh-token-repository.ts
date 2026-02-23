@@ -23,11 +23,13 @@ export class PrismaRefreshTokenRepository implements RefreshTokenRepository {
         id: token.id,
         userId: token.userId,
         token: token.token,
+        clientFingerprintHash: token.clientFingerprintHash,
         expiresAt: token.expiresAt,
         revokedAt: token.revokedAt,
       },
       update: {
         userId: token.userId,
+        clientFingerprintHash: token.clientFingerprintHash,
         expiresAt: token.expiresAt,
         revokedAt: token.revokedAt,
       },
@@ -60,6 +62,7 @@ export class PrismaRefreshTokenRepository implements RefreshTokenRepository {
       id: TokenId.create(tokenRecord.id),
       userId: UserId.create(tokenRecord.userId),
       token: tokenRecord.token,
+      clientFingerprintHash: tokenRecord.clientFingerprintHash,
       expiresAt: tokenRecord.expiresAt,
       revokedAt: tokenRecord.revokedAt ?? undefined,
     });
