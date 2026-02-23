@@ -83,7 +83,12 @@ describe('Auth routes', () => {
       });
 
     expect(refreshResponse.status).toBe(401);
-    expect(refreshResponse.body.error).toBe('INVALID_REFRESH_TOKEN');
+    expect(refreshResponse.body.error).toBe('INVALID_REFRESH_TOKEN_FINGERPRINT');
+
+    const metricsResponse = await request(app).get('/metrics');
+    expect(metricsResponse.status).toBe(200);
+    expect(metricsResponse.text).toContain('aurora_gateway_auth_error_codes_total');
+    expect(metricsResponse.text).toContain('code="INVALID_REFRESH_TOKEN_FINGERPRINT"');
   });
 
   it('returns current user claims on /v1/auth/me with valid bearer token', async () => {

@@ -20,6 +20,31 @@ interface ReadyResponseBody {
 }
 
 describe('Health routes', () => {
+  it('propagates incoming correlation and request ids', async () => {
+    const app = createApp();
+
+    const response = await request(app)
+      .get('/health')
+      .set('x-correlation-id', 'corr-123')
+      .set('x-request-id', 'req-123');
+
+    expect(response.status).toBe(200);
+    expect(response.headers['x-correlation-id']).toBe('corr-123');
+    expect(response.headers['x-request-id']).toBe('req-123');
+  });
+
+  it('generates correlation and request ids when headers are absent', async () => {
+    const app = createApp();
+
+    const response = await request(app).get('/health');
+
+    expect(response.status).toBe(200);
+    expect(response.headers['x-correlation-id']).toBeTypeOf('string');
+    expect(response.headers['x-request-id']).toBeTypeOf('string');
+    expect(response.headers['x-correlation-id']).toHaveLength(36);
+    expect(response.headers['x-request-id']).toHaveLength(36);
+  });
+
   it('returns liveness status on GET /health', async () => {
     const app = createApp();
 

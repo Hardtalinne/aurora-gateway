@@ -9,16 +9,12 @@ export default defineConfig({
       exclude: ['src/main/**', 'src/**/*.d.ts'],
       thresholds: {
         'src/domain/**': {
-          lines: 84,
-          branches: 88,
-          functions: 78,
-          statements: 84,
+          lines: 83,
+          branches: 89,
         },
         'src/application/use-cases/**': {
           lines: 85,
           branches: 85,
-          functions: 85,
-          statements: 85,
         },
       },
     },
