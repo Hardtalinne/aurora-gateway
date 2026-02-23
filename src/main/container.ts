@@ -13,12 +13,14 @@ import type { OAuth2Provider, OAuth2ProviderName } from '../application/ports/oa
 import { User } from '../domain/entities/user.js';
 import { InMemoryRefreshTokenRepository } from '../infrastructure/repositories/in-memory-refresh-token-repository.js';
 import { InMemoryOAuth2StateStore } from '../infrastructure/repositories/in-memory-oauth2-state-store.js';
+import { InMemoryOAuth2IdentityRepository } from '../infrastructure/repositories/in-memory-oauth2-identity-repository.js';
 import { InMemoryUserRepository } from '../infrastructure/repositories/in-memory-user-repository.js';
 import { InMemoryAccessTokenBlocklistStore } from '../infrastructure/repositories/in-memory-access-token-blocklist-store.js';
 import { GitHubOAuth2Provider } from '../infrastructure/oauth2/github-oauth2-provider.js';
 import { GoogleOAuth2Provider } from '../infrastructure/oauth2/google-oauth2-provider.js';
 import { prisma } from '../infrastructure/repositories/prisma/prisma-client.js';
 import { PrismaRefreshTokenRepository } from '../infrastructure/repositories/prisma/prisma-refresh-token-repository.js';
+import { PrismaOAuth2IdentityRepository } from '../infrastructure/repositories/prisma/prisma-oauth2-identity-repository.js';
 import { PrismaUserRepository } from '../infrastructure/repositories/prisma/prisma-user-repository.js';
 import { RedisAccessTokenBlocklistStore } from '../infrastructure/repositories/redis/redis-access-token-blocklist-store.js';
 import { getRedisClient } from '../infrastructure/repositories/redis/redis-client.js';
@@ -78,6 +80,10 @@ export function createContainer(): AppContainer {
     ? new PrismaRefreshTokenRepository(prisma)
     : new InMemoryRefreshTokenRepository();
 
+  const oauth2IdentityRepository = usePrismaPersistence
+    ? new PrismaOAuth2IdentityRepository(prisma)
+    : new InMemoryOAuth2IdentityRepository();
+
   const accessTokenBlocklistStore = useRedisCache
     ? new RedisAccessTokenBlocklistStore(getRedisClient(env.REDIS_URL))
     : new InMemoryAccessTokenBlocklistStore();
@@ -121,6 +127,7 @@ export function createContainer(): AppContainer {
     oauth2Providers,
     oauth2StateStore,
     userRepository,
+    oauth2IdentityRepository,
     refreshTokenRepository,
     tokenService,
     hashService,

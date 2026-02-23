@@ -15,6 +15,11 @@ describe('OAuth2CallbackUseCase', () => {
     save: vi.fn(),
   };
 
+  const oauth2IdentityRepository = {
+    findByProviderAccount: vi.fn(),
+    upsert: vi.fn(),
+  };
+
   const refreshTokenRepository = {
     findByToken: vi.fn(),
     save: vi.fn(),
@@ -66,6 +71,7 @@ describe('OAuth2CallbackUseCase', () => {
       new Map([['google', provider]]),
       stateStore,
       userRepository,
+      oauth2IdentityRepository,
       refreshTokenRepository,
       tokenService,
       hashService,
@@ -90,6 +96,7 @@ describe('OAuth2CallbackUseCase', () => {
       codeVerifier: 'verifier-123',
       redirectUri: 'http://localhost:3000/v1/auth/oauth2/google/callback',
     });
+    expect(oauth2IdentityRepository.upsert).toHaveBeenCalledOnce();
     expect(userRepository.save).toHaveBeenCalledOnce();
     expect(refreshTokenRepository.save).toHaveBeenCalledOnce();
   });
@@ -118,6 +125,7 @@ describe('OAuth2CallbackUseCase', () => {
       roles: ['admin'],
     });
 
+    oauth2IdentityRepository.findByProviderAccount.mockResolvedValue(null);
     userRepository.findByEmail.mockResolvedValue(user);
     tokenService.generateAccessToken.mockResolvedValue('access-token');
     tokenService.generateRefreshToken.mockResolvedValue('refresh-token');
@@ -126,6 +134,7 @@ describe('OAuth2CallbackUseCase', () => {
       new Map([['google', provider]]),
       stateStore,
       userRepository,
+      oauth2IdentityRepository,
       refreshTokenRepository,
       tokenService,
       hashService,
@@ -141,6 +150,65 @@ describe('OAuth2CallbackUseCase', () => {
     });
 
     expect(userRepository.save).not.toHaveBeenCalled();
+    expect(oauth2IdentityRepository.upsert).toHaveBeenCalledOnce();
+  });
+
+  it('uses linked user when oauth2 identity already exists', async () => {
+    const provider = {
+      name: 'google' as const,
+      getAuthorizationUrl: vi.fn(),
+      exchangeCodeForProfile: vi.fn().mockResolvedValue({
+        provider: 'google' as const,
+        providerUserId: 'google-123',
+        email: 'admin@aurora.local',
+        emailVerified: true,
+      }),
+    };
+
+    stateStore.consume.mockResolvedValue({
+      provider: 'google',
+      codeVerifier: 'verifier-123',
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    const user = User.create({
+      email: 'admin@aurora.local',
+      passwordHash: '$2b$12$1234567890123456789012345678901234567890',
+      roles: ['admin'],
+    });
+
+    oauth2IdentityRepository.findByProviderAccount.mockResolvedValue({
+      provider: 'google',
+      providerUserId: 'google-123',
+      userId: user.id,
+      email: 'admin@aurora.local',
+    });
+    userRepository.findById.mockResolvedValue(user);
+    tokenService.generateAccessToken.mockResolvedValue('access-token');
+    tokenService.generateRefreshToken.mockResolvedValue('refresh-token');
+
+    const useCase = new OAuth2CallbackUseCase(
+      new Map([['google', provider]]),
+      stateStore,
+      userRepository,
+      oauth2IdentityRepository,
+      refreshTokenRepository,
+      tokenService,
+      hashService,
+      3600,
+      'http://localhost:3000',
+      ['http://localhost:3000'],
+    );
+
+    await useCase.execute({
+      provider: 'google',
+      code: 'oauth-code',
+      state: 'oauth-state',
+    });
+
+    expect(userRepository.findByEmail).not.toHaveBeenCalled();
+    expect(userRepository.save).not.toHaveBeenCalled();
+    expect(oauth2IdentityRepository.upsert).toHaveBeenCalledOnce();
   });
 
   it('throws when oauth state does not match callback provider', async () => {
@@ -160,6 +228,7 @@ describe('OAuth2CallbackUseCase', () => {
       new Map([['google', provider]]),
       stateStore,
       userRepository,
+      oauth2IdentityRepository,
       refreshTokenRepository,
       tokenService,
       hashService,
@@ -196,6 +265,7 @@ describe('OAuth2CallbackUseCase', () => {
       new Map([['google', provider]]),
       stateStore,
       userRepository,
+      oauth2IdentityRepository,
       refreshTokenRepository,
       tokenService,
       hashService,

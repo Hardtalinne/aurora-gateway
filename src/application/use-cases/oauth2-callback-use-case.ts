@@ -4,6 +4,7 @@ import { RefreshToken } from '../../domain/entities/refresh-token.js';
 import { User } from '../../domain/entities/user.js';
 import { ApplicationError } from '../errors/application-error.js';
 import type { HashService } from '../ports/hash-service.js';
+import type { OAuth2IdentityRepository } from '../ports/oauth2-identity-repository.js';
 import type { OAuth2Provider, OAuth2ProviderName } from '../ports/oauth2-provider.js';
 import type { OAuth2StateStore } from '../ports/oauth2-state-store.js';
 import type { RefreshTokenRepository } from '../ports/refresh-token-repository.js';
@@ -26,6 +27,7 @@ export class OAuth2CallbackUseCase {
     private readonly providers: ReadonlyMap<OAuth2ProviderName, OAuth2Provider>,
     private readonly stateStore: OAuth2StateStore,
     private readonly userRepository: UserRepository,
+    private readonly oauth2IdentityRepository: OAuth2IdentityRepository,
     private readonly refreshTokenRepository: RefreshTokenRepository,
     private readonly tokenService: TokenService,
     private readonly hashService: HashService,
@@ -57,7 +59,11 @@ export class OAuth2CallbackUseCase {
       redirectUri,
     });
 
-    const user = await this.resolveUser(profile.email);
+    if (profile.provider !== input.provider) {
+      throw new ApplicationError('OAuth2 provider mismatch', 'OAUTH2_PROFILE_INVALID', 401);
+    }
+
+    const user = await this.resolveUser(profile.provider, profile.providerUserId, profile.email);
 
     const accessToken = await this.tokenService.generateAccessToken({
       sub: user.id,
@@ -101,10 +107,36 @@ export class OAuth2CallbackUseCase {
     }
   }
 
-  private async resolveUser(email: string): Promise<User> {
+  private async resolveUser(provider: OAuth2ProviderName, providerUserId: string, email: string): Promise<User> {
+    const linkedIdentity = await this.oauth2IdentityRepository.findByProviderAccount(provider, providerUserId);
+
+    if (linkedIdentity) {
+      const linkedUser = await this.userRepository.findById(linkedIdentity.userId);
+
+      if (!linkedUser) {
+        throw new ApplicationError('OAuth2 identity is linked to missing user', 'OAUTH2_IDENTITY_INVALID', 401);
+      }
+
+      await this.oauth2IdentityRepository.upsert({
+        provider,
+        providerUserId,
+        userId: linkedUser.id,
+        email,
+      });
+
+      return linkedUser;
+    }
+
     const existingUser = await this.userRepository.findByEmail(email);
 
     if (existingUser) {
+      await this.oauth2IdentityRepository.upsert({
+        provider,
+        providerUserId,
+        userId: existingUser.id,
+        email,
+      });
+
       return existingUser;
     }
 
@@ -117,6 +149,12 @@ export class OAuth2CallbackUseCase {
     });
 
     await this.userRepository.save(newUser);
+    await this.oauth2IdentityRepository.upsert({
+      provider,
+      providerUserId,
+      userId: newUser.id,
+      email,
+    });
 
     return newUser;
   }

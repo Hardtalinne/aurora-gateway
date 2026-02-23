@@ -4,7 +4,7 @@ Production-grade Node.js API Gateway for secure authentication and authorization
 
 ## Overview
 
-`aurora-gateway` centraliza autenticação e autorização com JWT RS256 + JWKS, rotação de refresh token, revogação de sessão e readiness com checagem real de dependências. O projeto usa Clean Architecture para isolar domínio, casos de uso e adaptadores de infraestrutura.
+`aurora-gateway` centraliza autenticação e autorização com JWT RS256 + JWKS, rotação de refresh token, revogação de sessão e readiness com checagem real de dependências. O fluxo OAuth2 mantém vínculo persistente entre conta do provider e usuário local para login consistente. O projeto usa Clean Architecture para isolar domínio, casos de uso e adaptadores de infraestrutura.
 
 ## Stack
 
