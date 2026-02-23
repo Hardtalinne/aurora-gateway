@@ -41,6 +41,22 @@ export function createAuthRoutes(container: AppContainer): Router {
     }
   });
 
+  authRoutes.post('/auth/revoke', authGuard, async (request, response, next) => {
+    try {
+      const { refreshToken } = request.body as { refreshToken?: string };
+
+      if (!refreshToken) {
+        throw new ApplicationError('Refresh token is required', 'INVALID_REVOKE_INPUT', 400);
+      }
+
+      await container.revokeTokenUseCase.execute({ refreshToken });
+
+      response.status(204).send();
+    } catch (error) {
+      next(error);
+    }
+  });
+
   authRoutes.get('/auth/validate', async (request, response, next) => {
     try {
       const authorizationHeader = request.header('authorization');

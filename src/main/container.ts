@@ -4,6 +4,7 @@ import {
   GetJwksUseCase,
   LoginUseCase,
   RefreshTokenUseCase,
+  RevokeTokenUseCase,
   ValidateTokenUseCase,
 } from '../application/index.js';
 import { User } from '../domain/entities/user.js';
@@ -16,6 +17,7 @@ import { env } from './config/env.js';
 export interface AppContainer {
   getJwksUseCase: GetJwksUseCase;
   loginUseCase: LoginUseCase;
+  revokeTokenUseCase: RevokeTokenUseCase;
   refreshTokenUseCase: RefreshTokenUseCase;
   validateTokenUseCase: ValidateTokenUseCase;
 }
@@ -47,12 +49,15 @@ export function createContainer(): AppContainer {
     env.REFRESH_TOKEN_TTL_SECONDS,
   );
 
+  const revokeTokenUseCase = new RevokeTokenUseCase(refreshTokenRepository);
+
   const validateTokenUseCase = new ValidateTokenUseCase(tokenService);
   const getJwksUseCase = new GetJwksUseCase(tokenService);
 
   return {
     getJwksUseCase,
     loginUseCase,
+    revokeTokenUseCase,
     refreshTokenUseCase,
     validateTokenUseCase,
   };
