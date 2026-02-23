@@ -1,0 +1,109 @@
+groups:
+  - name: aurora-gateway-auth-alerts
+    rules:
+      - alert: AuroraAuth5xxSpike
+        expr: |
+          (
+            sum(rate(aurora_gateway_http_requests_total{route=~"/v1/auth/.*",status_code=~"5.."}[10m]))
+            /
+            clamp_min(sum(rate(aurora_gateway_http_requests_total{route=~"/v1/auth/.*"}[10m])), 1)
+          ) > 0.02
+        for: 10m
+        labels:
+          severity: critical
+          owner: platform-oncall
+          alert_id: AL-001
+        annotations:
+          summary: "Auth 5xx spike above 2%"
+          description: "Error rate on /v1/auth/* is above 2% for 10m."
+
+      - alert: AuroraLoginP99High
+        expr: |
+          histogram_quantile(
+            0.99,
+            sum(rate(aurora_gateway_http_request_duration_seconds_bucket{method="POST",route="/auth/login"}[5m])) by (le)
+          ) > 0.9
+        for: 15m
+        labels:
+          severity: high
+          owner: api-oncall
+          alert_id: AL-002
+        annotations:
+          summary: "Login p99 latency degradation"
+          description: "POST /auth/login p99 above 900ms for 15m."
+
+      - alert: AuroraRefresh401Anomaly
+        expr: |
+          (
+            sum(rate(aurora_gateway_http_requests_total{method="POST",route="/auth/refresh",status_code="401"}[15m]))
+            /
+            clamp_min(sum(rate(aurora_gateway_http_requests_total{method="POST",route="/auth/refresh"}[15m])), 1)
+          ) > 0.15
+        for: 15m
+        labels:
+          severity: high
+          owner: auth-owner
+          alert_id: AL-003
+        annotations:
+          summary: "Refresh failure anomaly"
+          description: "401 ratio on /auth/refresh above 15% for 15m."
+
+      - alert: AuroraReadinessFailures
+        expr: |
+          sum(rate(aurora_gateway_http_requests_total{route="/ready",status_code="503"}[5m])) > 0
+        for: 3m
+        labels:
+          severity: critical
+          owner: platform-oncall
+          alert_id: AL-004
+        annotations:
+          summary: "Readiness failures detected"
+          description: "Endpoint /ready is returning 503 repeatedly."
+
+      - alert: AuroraOAuth2CallbackErrorRate
+        expr: |
+          (
+            sum(rate(aurora_gateway_http_requests_total{method="GET",route="/auth/oauth2/:provider/callback",status_code!~"2.."}[15m]))
+            /
+            clamp_min(sum(rate(aurora_gateway_http_requests_total{method="GET",route="/auth/oauth2/:provider/callback"}[15m])), 1)
+          ) > 0.05
+        for: 15m
+        labels:
+          severity: medium
+          owner: auth-owner
+          alert_id: AL-005
+        annotations:
+          summary: "OAuth2 callback non-2xx rate increased"
+          description: "Non-2xx ratio on OAuth2 callback above 5% for 15m."
+
+      - alert: AuroraRefreshFingerprintMismatchAnomaly
+        expr: |
+          (
+            sum(rate(aurora_gateway_auth_error_codes_total{route="/v1/auth/refresh",code="INVALID_REFRESH_TOKEN_FINGERPRINT"}[15m]))
+            /
+            clamp_min(sum(rate(aurora_gateway_http_requests_total{method="POST",route="/auth/refresh"}[15m])), 1)
+          ) > 0.05
+        for: 15m
+        labels:
+          severity: high
+          owner: auth-owner
+          alert_id: AL-006
+        annotations:
+          summary: "Refresh fingerprint mismatch anomaly"
+          description: "INVALID_REFRESH_TOKEN_FINGERPRINT ratio above 5% on /v1/auth/refresh for 15m."
+
+      - alert: AuroraOAuth2IdentityConflictAnomaly
+        expr: |
+          (
+            sum(rate(aurora_gateway_auth_error_codes_total{route="/v1/auth/oauth2/:provider/callback",code="OAUTH2_IDENTITY_CONFLICT"}[15m]))
+            /
+            clamp_min(sum(rate(aurora_gateway_http_requests_total{method="GET",route="/auth/oauth2/:provider/callback"}[15m])), 1)
+          ) > 0.02
+        for: 15m
+        labels:
+          severity: medium
+          owner: auth-owner
+          alert_id: AL-007
+        annotations:
+          summary: "OAuth2 identity conflict anomaly"
+          description: "OAUTH2_IDENTITY_CONFLICT ratio above 2% on callback flow for 15m."

@@ -1,0 +1,114 @@
+{
+  "title": "Aurora Gateway - Auth Overview",
+  "tags": [
+    "aurora-gateway",
+    "auth",
+    "slo"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Auth request rate (/v1/auth/*)",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(aurora_gateway_http_requests_total{route=~\"/v1/auth/.*\"}[5m]))",
+          "legendFormat": "req/s"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Auth 5xx ratio",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(aurora_gateway_http_requests_total{route=~\"/v1/auth/.*\",status_code=~\"5..\"}[5m])) / clamp_min(sum(rate(aurora_gateway_http_requests_total{route=~\"/v1/auth/.*\"}[5m])),1)",
+          "legendFormat": "5xx ratio"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Login latency p95/p99",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(aurora_gateway_http_request_duration_seconds_bucket{method=\"POST\",route=\"/auth/login\"}[5m])) by (le))",
+          "legendFormat": "p95"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(aurora_gateway_http_request_duration_seconds_bucket{method=\"POST\",route=\"/auth/login\"}[5m])) by (le))",
+          "legendFormat": "p99"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Refresh 401 ratio",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(aurora_gateway_http_requests_total{method=\"POST\",route=\"/auth/refresh\",status_code=\"401\"}[5m])) / clamp_min(sum(rate(aurora_gateway_http_requests_total{method=\"POST\",route=\"/auth/refresh\"}[5m])),1)",
+          "legendFormat": "401 ratio"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Readiness 503 events",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(aurora_gateway_http_requests_total{route=\"/ready\",status_code=\"503\"}[5m]))",
+          "legendFormat": "ready 503/s"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "OAuth2 callback non-2xx ratio",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(aurora_gateway_http_requests_total{method=\"GET\",route=\"/auth/oauth2/:provider/callback\",status_code!~\"2..\"}[5m])) / clamp_min(sum(rate(aurora_gateway_http_requests_total{method=\"GET\",route=\"/auth/oauth2/:provider/callback\"}[5m])),1)",
+          "legendFormat": "non-2xx ratio"
+        }
+      ]
+    }
+  ]
+}

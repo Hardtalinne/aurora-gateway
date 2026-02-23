@@ -1,0 +1,18 @@
+{
+  "environment": "staging",
+  "version": "local-dev",
+  "generatedAt": "2026-02-23T19:52:14.392Z",
+  "commit": "41c7a23a4983816582d4479c04c9f8da131a8171",
+  "files": [
+    {
+      "source": "observability/prometheus/aurora-auth-alerts.rules.yml",
+      "target": "observability/releases/staging/local-dev/prometheus_aurora-auth-alerts.rules.yml",
+      "sha256": "1fc52c7506f819c054a4fd502cbdf9a510f78d6f6089181991db9cf543fb3454"
+    },
+    {
+      "source": "observability/grafana/aurora-auth-overview.dashboard.json",
+      "target": "observability/releases/staging/local-dev/grafana_aurora-auth-overview.dashboard.json",
+      "sha256": "3cb8db205e7c29b69abfb6f40a09b7f6bd2114e19bc5b474247af6b5a982b5b8"
+    }
+  ]
+}
