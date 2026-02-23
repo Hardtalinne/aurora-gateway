@@ -1,0 +1,47 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "bootstrap:local",
+      "type": "shell",
+      "command": "make",
+      "args": ["bootstrap"],
+      "group": "build"
+    },
+    {
+      "label": "dev",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "dev"],
+      "isBackground": true,
+      "group": "build"
+    },
+    {
+      "label": "test",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "test"],
+      "group": "test"
+    },
+    {
+      "label": "test:integration",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "test:integration"],
+      "group": "test"
+    },
+    {
+      "label": "test:cov",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "test:cov"],
+      "group": "test"
+    },
+    {
+      "label": "deps:down",
+      "type": "shell",
+      "command": "docker",
+      "args": ["compose", "down"]
+    }
+  ]
+}

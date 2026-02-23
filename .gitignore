@@ -4,7 +4,9 @@ coverage/
 .env
 .env.*
 !.env.example
-.vscode/
+.vscode/*
+!.vscode/tasks.json
 .idea/
 .DS_Store
 *.log
+docs
