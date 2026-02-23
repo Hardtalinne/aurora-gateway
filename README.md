@@ -1,0 +1,156 @@
+# aurora-gateway
+
+Production-grade Node.js API Gateway for secure authentication and authorization in microservices.
+
+## Overview
+
+`aurora-gateway` centraliza autenticação e autorização com JWT RS256 + JWKS, rotação de refresh token, revogação de sessão e readiness com checagem real de dependências. O projeto usa Clean Architecture para isolar domínio, casos de uso e adaptadores de infraestrutura.
+
+## Stack
+
+- Node.js 20+
+- TypeScript
+- Express 5
+- Prisma 6 + PostgreSQL (opcional por driver)
+- Redis 5 (opcional para blocklist de access token)
+- jose (JWT RS256/JWKS)
+- pino / pino-http
+- Vitest + Supertest
+- Docker Compose + GitHub Actions
+
+## Architecture
+
+- `src/domain`: entidades e value objects
+- `src/application`: use cases e ports
+- `src/infrastructure`: adaptadores (in-memory, Prisma, Redis, segurança)
+- `src/main`: composição, rotas e middlewares
+
+Documentação de arquitetura: `docs/architecture.md`.
+
+## Prerequisites
+
+- Node.js 20+
+- npm
+- Docker + Docker Compose
+- make (opcional, para atalhos do Makefile)
+
+## Local Setup
+
+1. Instale dependências:
+
+```bash
+npm install
+```
+
+2. Configure ambiente:
+
+```bash
+cp .env.example .env
+```
+
+3. Suba Postgres/Redis e prepare banco:
+
+```bash
+make bootstrap
+```
+
+4. Rode a API em modo desenvolvimento:
+
+```bash
+npm run dev
+```
+
+## Environment Variables
+
+| Variável | Default | Obrigatória | Descrição |
+|---|---|---|---|
+| `NODE_ENV` | `development` | não | Ambiente da aplicação (`development`, `test`, `production`) |
+| `PORT` | `3000` | não | Porta HTTP |
+| `APP_NAME` | `aurora-gateway` | não | Nome lógico do serviço |
+| `LOG_LEVEL` | `info` | não | Nível de log (`fatal` a `trace`) |
+| `PERSISTENCE_DRIVER` | `memory` | não | Driver de persistência (`memory` ou `prisma`) |
+| `DATABASE_URL` | - | quando `prisma` | Connection string do PostgreSQL |
+| `CACHE_DRIVER` | `memory` | não | Driver de cache/blocklist (`memory` ou `redis`) |
+| `REDIS_URL` | `redis://localhost:6379` | quando `redis` | URL do Redis |
+| `ADMIN_SEED_EMAIL` | `admin@aurora.local` | não | Email do seed admin |
+| `ADMIN_SEED_PASSWORD` | `change-me-123` | não | Senha do seed admin |
+| `CORS_ORIGINS` | `http://localhost:3000` | não | Origens permitidas (CSV) |
+| `RATE_LIMIT_WINDOW_MS` | `60000` | não | Janela de rate limit global |
+| `RATE_LIMIT_MAX_REQUESTS` | `100` | não | Máximo de requests por janela (global) |
+| `AUTH_RATE_LIMIT_MAX_REQUESTS` | `20` | não | Máximo para rotas de autenticação |
+| `JWT_SECRET` | valor local de desenvolvimento | sim em produção | Secret para chave local de assinatura |
+| `ACCESS_TOKEN_TTL_SECONDS` | `900` | não | TTL do access token |
+| `REFRESH_TOKEN_TTL_SECONDS` | `604800` | não | TTL do refresh token |
+
+## Scripts
+
+| Script | Descrição |
+|---|---|
+| `npm run dev` | Sobe servidor com watch |
+| `npm run build` | Compila TypeScript em `dist/` |
+| `npm run start` | Executa build compilado |
+| `npm run typecheck` | Type checking sem emissão |
+| `npm run lint` | Lint do código `src` e `test` |
+| `npm run format` | Formata projeto com Prettier |
+| `npm run test` | Testes unitários + integração (memory) |
+| `npm run test:integration` | Apenas integração |
+| `npm run test:cov` | Testes com cobertura |
+| `npm run prisma:generate` | Gera Prisma Client |
+| `npm run prisma:migrate:dev` | Migração para desenvolvimento |
+| `npm run prisma:migrate:deploy` | Aplica migrações em deploy |
+| `npm run prisma:seed` | Executa seed admin |
+| `npm run deps:up` | Sobe Postgres e Redis locais |
+| `npm run deps:wait` | Aguarda dependências ficarem prontas |
+| `npm run deps:down` | Derruba stack local |
+| `npm run deps:logs` | Logs de Postgres/Redis |
+| `npm run db:setup` | Generate + migrate deploy + seed |
+| `npm run bootstrap:local` | Sobe dependências e prepara banco |
+
+## API Endpoints
+
+### Health
+
+- `GET /health`
+- `GET /ready`
+
+### Public API docs
+
+- `GET /openapi.json`
+- `GET /docs`
+- `GET /.well-known/jwks.json`
+
+### Auth (`/v1`)
+
+- `POST /v1/auth/login`
+- `POST /v1/auth/refresh`
+- `POST /v1/auth/revoke` (autenticado)
+- `GET /v1/auth/validate`
+- `GET /v1/auth/me` (autenticado)
+- `GET /v1/admin/ping` (role `admin`)
+
+## Testing
+
+```bash
+npm run test
+npm run test:integration
+npm run test:cov
+```
+
+## CI
+
+Pipeline GitHub Actions em `.github/workflows/ci.yml`:
+
+- `quality`: install, prisma generate, typecheck, lint, audit, testes, coverage, build
+- `docker-build`: build da imagem Docker
+- `integration-deps`: testes de integração com serviços reais (Postgres + Redis)
+
+## Commit Convention
+
+Este projeto usa Conventional Commits.
+
+Exemplos:
+
+- `feat(auth): add jwt token issuance use case`
+- `fix(main): handle invalid env values on startup`
+- `docs(adr): add key rotation strategy decision`
+- `test(integration): add login endpoint tests`
