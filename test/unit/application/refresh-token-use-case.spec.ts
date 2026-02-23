@@ -21,6 +21,7 @@ describe('RefreshTokenUseCase', () => {
     generateAccessToken: vi.fn(),
     generateRefreshToken: vi.fn(),
     verifyAccessToken: vi.fn(),
+    getJwks: vi.fn(),
   };
 
   const useCase = new RefreshTokenUseCase(userRepository, refreshTokenRepository, tokenService, 3600);

@@ -12,6 +12,10 @@ interface ValidateResponseBody {
   email: string;
 }
 
+interface JwksResponseBody {
+  keys: Array<Record<string, unknown>>;
+}
+
 describe('Auth routes', () => {
   it('authenticates seeded user and validates access token', async () => {
     const app = createApp();
@@ -56,5 +60,18 @@ describe('Auth routes', () => {
     expect(refreshResponse.status).toBe(200);
     expect(refreshBody.accessToken).toBeTypeOf('string');
     expect(refreshBody.refreshToken).toBeTypeOf('string');
+  });
+
+  it('exposes public keys at JWKS endpoint', async () => {
+    const app = createApp();
+
+    const jwksResponse = await request(app).get('/.well-known/jwks.json');
+
+    expect(jwksResponse.status).toBe(200);
+
+    const jwksBody = jwksResponse.body as JwksResponseBody;
+
+    expect(Array.isArray(jwksBody.keys)).toBe(true);
+    expect(jwksBody.keys.length).toBeGreaterThan(0);
   });
 });

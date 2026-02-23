@@ -7,6 +7,7 @@ describe('ValidateTokenUseCase', () => {
     generateAccessToken: vi.fn(),
     generateRefreshToken: vi.fn(),
     verifyAccessToken: vi.fn(),
+    getJwks: vi.fn(),
   };
 
   const useCase = new ValidateTokenUseCase(tokenService);

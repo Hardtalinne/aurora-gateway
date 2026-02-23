@@ -26,6 +26,7 @@ describe('LoginUseCase', () => {
     generateAccessToken: vi.fn(),
     generateRefreshToken: vi.fn(),
     verifyAccessToken: vi.fn(),
+    getJwks: vi.fn(),
   };
 
   const useCase = new LoginUseCase(
