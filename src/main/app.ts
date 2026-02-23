@@ -3,12 +3,14 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
+import swaggerUi from 'swagger-ui-express';
 
 import { ApplicationError } from '../application/errors/application-error.js';
 import type { AppContainer } from './container.js';
 import { createContainer } from './container.js';
 import { env } from './config/env.js';
 import { createGlobalRateLimit } from './http/security-middleware.js';
+import { openApiDocument } from './http/openapi.js';
 import { healthRoutes } from './routes/health-routes.js';
 import { createV1Routes } from './routes/v1-routes.js';
 
@@ -60,6 +62,12 @@ export function createApp(container: AppContainer = createContainer()) {
       next(error);
     }
   });
+
+  app.get('/openapi.json', (_request, response) => {
+    response.status(200).json(openApiDocument);
+  });
+
+  app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
 
   app.use(healthRoutes);
   app.use('/v1', createV1Routes(container));
