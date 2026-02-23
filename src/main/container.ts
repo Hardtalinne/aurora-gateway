@@ -1,6 +1,7 @@
 import { hashSync } from 'bcryptjs';
 
 import {
+  GetJwksUseCase,
   LoginUseCase,
   RefreshTokenUseCase,
   ValidateTokenUseCase,
@@ -13,6 +14,7 @@ import { JwtTokenService } from '../infrastructure/security/jwt-token-service.js
 import { env } from './config/env.js';
 
 export interface AppContainer {
+  getJwksUseCase: GetJwksUseCase;
   loginUseCase: LoginUseCase;
   refreshTokenUseCase: RefreshTokenUseCase;
   validateTokenUseCase: ValidateTokenUseCase;
@@ -28,11 +30,7 @@ export function createContainer(): AppContainer {
   const userRepository = new InMemoryUserRepository([defaultAdminUser]);
   const refreshTokenRepository = new InMemoryRefreshTokenRepository();
   const hashService = new BcryptHashService();
-  const tokenService = new JwtTokenService(
-    env.JWT_SECRET,
-    env.ACCESS_TOKEN_TTL_SECONDS,
-    env.REFRESH_TOKEN_TTL_SECONDS,
-  );
+  const tokenService = new JwtTokenService(env.ACCESS_TOKEN_TTL_SECONDS, env.REFRESH_TOKEN_TTL_SECONDS);
 
   const loginUseCase = new LoginUseCase(
     userRepository,
@@ -50,8 +48,10 @@ export function createContainer(): AppContainer {
   );
 
   const validateTokenUseCase = new ValidateTokenUseCase(tokenService);
+  const getJwksUseCase = new GetJwksUseCase(tokenService);
 
   return {
+    getJwksUseCase,
     loginUseCase,
     refreshTokenUseCase,
     validateTokenUseCase,

@@ -36,6 +36,15 @@ export function createApp(container: AppContainer = createContainer()) {
     }),
   );
 
+  app.get('/.well-known/jwks.json', async (_request, response, next) => {
+    try {
+      const jwks = await container.getJwksUseCase.execute();
+      response.status(200).json(jwks);
+    } catch (error) {
+      next(error);
+    }
+  });
+
   app.use(healthRoutes);
   app.use('/v1', createV1Routes(container));
 
