@@ -130,6 +130,12 @@ describe('Auth routes', () => {
     });
 
     expect(refreshAfterRevokeResponse.status).toBe(401);
+
+    const meAfterRevokeResponse = await request(app)
+      .get('/v1/auth/me')
+      .set('authorization', `Bearer ${loginBody.accessToken}`);
+
+    expect(meAfterRevokeResponse.status).toBe(401);
   });
 
   it('exposes public keys at JWKS endpoint', async () => {

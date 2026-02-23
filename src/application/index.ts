@@ -1,5 +1,6 @@
 export * from './errors/application-error.js';
 export * from './ports/hash-service.js';
+export * from './ports/access-token-blocklist-store.js';
 export * from './ports/refresh-token-repository.js';
 export * from './ports/token-service.js';
 export * from './ports/user-repository.js';

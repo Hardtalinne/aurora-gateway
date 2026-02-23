@@ -10,6 +10,7 @@ export interface RefreshTokenPayload {
 
 export interface ValidatedAccessToken {
   sub: string;
+  jti: string;
   email: string;
   roles: string[];
   exp: number;

@@ -11,7 +11,12 @@ describe('RevokeTokenUseCase', () => {
     revokeByUserId: vi.fn(),
   };
 
-  const useCase = new RevokeTokenUseCase(refreshTokenRepository);
+  const accessTokenBlocklistStore = {
+    revoke: vi.fn(),
+    isRevoked: vi.fn(),
+  };
+
+  const useCase = new RevokeTokenUseCase(refreshTokenRepository, accessTokenBlocklistStore);
 
   it('revokes an existing refresh token', async () => {
     const token = RefreshToken.issue({
@@ -23,18 +28,38 @@ describe('RevokeTokenUseCase', () => {
     refreshTokenRepository.findByToken.mockResolvedValue(token);
     refreshTokenRepository.revokeByToken.mockResolvedValue(undefined);
 
-    await useCase.execute({ refreshToken: 'refresh-token' });
+    await useCase.execute({
+      refreshToken: 'refresh-token',
+      accessTokenJti: 'jti-1',
+      accessTokenExpiresAt: Math.floor(Date.now() / 1000) + 120,
+    });
 
     expect(refreshTokenRepository.revokeByToken).toHaveBeenCalledWith('refresh-token');
+    expect(accessTokenBlocklistStore.revoke).toHaveBeenCalledWith(
+      'jti-1',
+      expect.any(Number),
+    );
   });
 
   it('throws when refresh token is missing', async () => {
-    await expect(useCase.execute({ refreshToken: ' ' })).rejects.toBeInstanceOf(ApplicationError);
+    await expect(
+      useCase.execute({
+        refreshToken: ' ',
+        accessTokenJti: 'jti-1',
+        accessTokenExpiresAt: Math.floor(Date.now() / 1000) + 120,
+      }),
+    ).rejects.toBeInstanceOf(ApplicationError);
   });
 
   it('throws when refresh token does not exist', async () => {
     refreshTokenRepository.findByToken.mockResolvedValue(null);
 
-    await expect(useCase.execute({ refreshToken: 'missing' })).rejects.toBeInstanceOf(ApplicationError);
+    await expect(
+      useCase.execute({
+        refreshToken: 'missing',
+        accessTokenJti: 'jti-1',
+        accessTokenExpiresAt: Math.floor(Date.now() / 1000) + 120,
+      }),
+    ).rejects.toBeInstanceOf(ApplicationError);
   });
 });

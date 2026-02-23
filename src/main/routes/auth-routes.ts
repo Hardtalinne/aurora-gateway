@@ -44,12 +44,21 @@ export function createAuthRoutes(container: AppContainer): Router {
   authRoutes.post('/auth/revoke', authGuard, async (request, response, next) => {
     try {
       const { refreshToken } = request.body as { refreshToken?: string };
+      const claims = response.locals.auth as { jti?: string; exp?: number };
 
       if (!refreshToken) {
         throw new ApplicationError('Refresh token is required', 'INVALID_REVOKE_INPUT', 400);
       }
 
-      await container.revokeTokenUseCase.execute({ refreshToken });
+      if (!claims?.jti || !claims?.exp) {
+        throw new ApplicationError('Authentication claims are required', 'INVALID_REVOKE_INPUT', 400);
+      }
+
+      await container.revokeTokenUseCase.execute({
+        refreshToken,
+        accessTokenJti: claims.jti,
+        accessTokenExpiresAt: claims.exp,
+      });
 
       response.status(204).send();
     } catch (error) {

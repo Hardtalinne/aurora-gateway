@@ -41,6 +41,7 @@ export class JwtTokenService implements TokenService {
     const { privateKey, kid } = await this.keyPairPromise;
 
     return new SignJWT({
+      jti: randomUUID(),
       email: payload.email,
       roles: payload.roles,
     })
@@ -75,8 +76,11 @@ export class JwtTokenService implements TokenService {
       ? payload.roles.filter((role): role is string => typeof role === 'string')
       : [];
 
+    const jti = typeof payload.jti === 'string' ? payload.jti : '';
+
     return {
       sub: payload.sub ?? '',
+      jti,
       email,
       roles,
       iat: Number(payload.iat ?? 0),
