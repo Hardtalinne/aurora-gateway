@@ -90,4 +90,25 @@ describeIfPrisma('OAuth2 + Prisma integration', () => {
     expect(secondCallback.status).toBe(409);
     expect(secondCallback.body.error).toBe('OAUTH2_IDENTITY_CONFLICT');
   });
+
+  it('keeps returning 200 when callback repeats same provider account for same user', async () => {
+    const email = `${randomUUID()}@example.com`;
+    const app = createOAuth2PrismaApp(email);
+
+    const firstState = await startFlowAndReadState(app);
+    const firstCallback = await request(app)
+      .get('/v1/auth/oauth2/google/callback')
+      .query({ code: 'first-code', state: firstState });
+
+    expect(firstCallback.status).toBe(200);
+
+    const secondState = await startFlowAndReadState(app);
+    const secondCallback = await request(app)
+      .get('/v1/auth/oauth2/google/callback')
+      .query({ code: 'first-code', state: secondState });
+
+    expect(secondCallback.status).toBe(200);
+    expect(secondCallback.body.accessToken).toBeTypeOf('string');
+    expect(secondCallback.body.refreshToken).toBeTypeOf('string');
+  });
 });
