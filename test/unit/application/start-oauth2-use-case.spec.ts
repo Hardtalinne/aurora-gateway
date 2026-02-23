@@ -68,4 +68,23 @@ describe('StartOAuth2UseCase', () => {
       code: 'OAUTH2_REDIRECT_NOT_ALLOWED',
     });
   });
+
+  it('throws when callback allowlist is empty', async () => {
+    const provider: OAuth2Provider = {
+      name: 'google',
+      getAuthorizationUrl: vi.fn(),
+      exchangeCodeForProfile: vi.fn(),
+    };
+
+    const useCase = new StartOAuth2UseCase(
+      new Map([['google', provider]]),
+      stateStore,
+      'http://localhost:3000',
+      [],
+    );
+
+    await expect(useCase.execute({ provider: 'google' })).rejects.toMatchObject({
+      code: 'OAUTH2_REDIRECT_NOT_ALLOWED',
+    });
+  });
 });
