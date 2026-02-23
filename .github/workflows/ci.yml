@@ -115,3 +115,6 @@ jobs:
 
       - name: Integration tests with Postgres and Redis
         run: npm run test:integration
+
+      - name: Prisma OAuth2 integration tests (mandatory)
+        run: npm run test -- test/integration/oauth2-prisma.spec.ts

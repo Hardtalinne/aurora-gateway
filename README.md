@@ -27,6 +27,8 @@ Production-grade Node.js API Gateway for secure authentication and authorization
 
 Documentação de arquitetura: `docs/architecture.md`.
 
+Documentação OAuth2: `docs/oauth2-extension.md`.
+
 ## Prerequisites
 
 - Node.js 20+
@@ -163,6 +165,7 @@ Pipeline GitHub Actions em `.github/workflows/ci.yml`:
 - `quality`: install, prisma generate, typecheck, lint, audit, testes, coverage, build
 - `docker-build`: build da imagem Docker
 - `integration-deps`: testes de integração com serviços reais (Postgres + Redis)
+- inclui etapa obrigatória `Prisma OAuth2 integration tests (mandatory)` para `test/integration/oauth2-prisma.spec.ts`
 
 ## Commit Convention
 

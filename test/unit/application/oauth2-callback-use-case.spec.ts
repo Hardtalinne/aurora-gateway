@@ -271,6 +271,98 @@ describe('OAuth2CallbackUseCase', () => {
     });
   });
 
+  it('throws when provider profile does not match callback provider', async () => {
+    const provider = {
+      name: 'google' as const,
+      getAuthorizationUrl: vi.fn(),
+      exchangeCodeForProfile: vi.fn().mockResolvedValue({
+        provider: 'github' as const,
+        providerUserId: 'gh-123',
+        email: 'admin@aurora.local',
+        emailVerified: true,
+      }),
+    };
+
+    stateStore.consume.mockResolvedValue({
+      provider: 'google',
+      codeVerifier: 'verifier-123',
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    const useCase = new OAuth2CallbackUseCase(
+      new Map([['google', provider]]),
+      stateStore,
+      userRepository,
+      oauth2IdentityRepository,
+      refreshTokenRepository,
+      tokenService,
+      hashService,
+      3600,
+      'http://localhost:3000',
+      ['http://localhost:3000'],
+    );
+
+    await expect(
+      useCase.execute({
+        provider: 'google',
+        code: 'oauth-code',
+        state: 'oauth-state',
+      }),
+    ).rejects.toMatchObject({
+      code: 'OAUTH2_PROFILE_INVALID',
+    });
+  });
+
+  it('throws when linked identity points to missing user', async () => {
+    const provider = {
+      name: 'google' as const,
+      getAuthorizationUrl: vi.fn(),
+      exchangeCodeForProfile: vi.fn().mockResolvedValue({
+        provider: 'google' as const,
+        providerUserId: 'google-123',
+        email: 'admin@aurora.local',
+        emailVerified: true,
+      }),
+    };
+
+    stateStore.consume.mockResolvedValue({
+      provider: 'google',
+      codeVerifier: 'verifier-123',
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    oauth2IdentityRepository.findByProviderAccount.mockResolvedValue({
+      provider: 'google',
+      providerUserId: 'google-123',
+      userId: 'missing-user-id',
+      email: 'admin@aurora.local',
+    });
+    userRepository.findById.mockResolvedValue(null);
+
+    const useCase = new OAuth2CallbackUseCase(
+      new Map([['google', provider]]),
+      stateStore,
+      userRepository,
+      oauth2IdentityRepository,
+      refreshTokenRepository,
+      tokenService,
+      hashService,
+      3600,
+      'http://localhost:3000',
+      ['http://localhost:3000'],
+    );
+
+    await expect(
+      useCase.execute({
+        provider: 'google',
+        code: 'oauth-code',
+        state: 'oauth-state',
+      }),
+    ).rejects.toMatchObject({
+      code: 'OAUTH2_IDENTITY_INVALID',
+    });
+  });
+
   it('throws when oauth state does not match callback provider', async () => {
     const provider = {
       name: 'google' as const,
