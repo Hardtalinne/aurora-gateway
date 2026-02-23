@@ -17,6 +17,7 @@ describe('OAuth2CallbackUseCase', () => {
 
   const oauth2IdentityRepository = {
     findByProviderAccount: vi.fn(),
+    findByUserProvider: vi.fn(),
     upsert: vi.fn(),
   };
 
@@ -63,6 +64,7 @@ describe('OAuth2CallbackUseCase', () => {
     });
 
     userRepository.findByEmail.mockResolvedValue(null);
+    oauth2IdentityRepository.findByProviderAccount.mockResolvedValue(null);
     hashService.hash.mockResolvedValue('$2b$12$oauthgeneratedpasswordhash1234567890123');
     tokenService.generateAccessToken.mockResolvedValue('access-token');
     tokenService.generateRefreshToken.mockResolvedValue('refresh-token');
@@ -127,6 +129,7 @@ describe('OAuth2CallbackUseCase', () => {
 
     oauth2IdentityRepository.findByProviderAccount.mockResolvedValue(null);
     userRepository.findByEmail.mockResolvedValue(user);
+    oauth2IdentityRepository.findByUserProvider.mockResolvedValue(null);
     tokenService.generateAccessToken.mockResolvedValue('access-token');
     tokenService.generateRefreshToken.mockResolvedValue('refresh-token');
 
@@ -209,6 +212,63 @@ describe('OAuth2CallbackUseCase', () => {
     expect(userRepository.findByEmail).not.toHaveBeenCalled();
     expect(userRepository.save).not.toHaveBeenCalled();
     expect(oauth2IdentityRepository.upsert).toHaveBeenCalledOnce();
+  });
+
+  it('throws conflict when user already has provider linked to different providerUserId', async () => {
+    const provider = {
+      name: 'google' as const,
+      getAuthorizationUrl: vi.fn(),
+      exchangeCodeForProfile: vi.fn().mockResolvedValue({
+        provider: 'google' as const,
+        providerUserId: 'google-new-id',
+        email: 'admin@aurora.local',
+        emailVerified: true,
+      }),
+    };
+
+    stateStore.consume.mockResolvedValue({
+      provider: 'google',
+      codeVerifier: 'verifier-123',
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    const user = User.create({
+      email: 'admin@aurora.local',
+      passwordHash: '$2b$12$1234567890123456789012345678901234567890',
+      roles: ['admin'],
+    });
+
+    oauth2IdentityRepository.findByProviderAccount.mockResolvedValue(null);
+    userRepository.findByEmail.mockResolvedValue(user);
+    oauth2IdentityRepository.findByUserProvider.mockResolvedValue({
+      provider: 'google',
+      providerUserId: 'google-old-id',
+      userId: user.id,
+      email: 'admin@aurora.local',
+    });
+
+    const useCase = new OAuth2CallbackUseCase(
+      new Map([['google', provider]]),
+      stateStore,
+      userRepository,
+      oauth2IdentityRepository,
+      refreshTokenRepository,
+      tokenService,
+      hashService,
+      3600,
+      'http://localhost:3000',
+      ['http://localhost:3000'],
+    );
+
+    await expect(
+      useCase.execute({
+        provider: 'google',
+        code: 'oauth-code',
+        state: 'oauth-state',
+      }),
+    ).rejects.toMatchObject({
+      code: 'OAUTH2_IDENTITY_CONFLICT',
+    });
   });
 
   it('throws when oauth state does not match callback provider', async () => {

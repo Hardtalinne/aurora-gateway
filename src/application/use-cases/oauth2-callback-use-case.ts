@@ -130,6 +130,12 @@ export class OAuth2CallbackUseCase {
     const existingUser = await this.userRepository.findByEmail(email);
 
     if (existingUser) {
+      const existingProviderIdentity = await this.oauth2IdentityRepository.findByUserProvider(existingUser.id, provider);
+
+      if (existingProviderIdentity && existingProviderIdentity.providerUserId !== providerUserId) {
+        throw new ApplicationError('OAuth2 identity conflict for user', 'OAUTH2_IDENTITY_CONFLICT', 409);
+      }
+
       await this.oauth2IdentityRepository.upsert({
         provider,
         providerUserId,

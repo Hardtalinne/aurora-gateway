@@ -45,4 +45,24 @@ describe('InMemoryOAuth2IdentityRepository', () => {
     expect(identity?.userId).toBe('user-2');
     expect(identity?.email).toBe('second@example.com');
   });
+
+  it('retrieves identity by user and provider', async () => {
+    const repository = new InMemoryOAuth2IdentityRepository();
+
+    await repository.upsert({
+      provider: 'github',
+      providerUserId: 'gh-77',
+      userId: 'user-9',
+      email: 'dev@example.com',
+    });
+
+    const identity = await repository.findByUserProvider('user-9', 'github');
+
+    expect(identity).toEqual({
+      provider: 'github',
+      providerUserId: 'gh-77',
+      userId: 'user-9',
+      email: 'dev@example.com',
+    });
+  });
 });

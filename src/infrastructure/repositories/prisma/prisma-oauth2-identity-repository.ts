@@ -34,6 +34,26 @@ export class PrismaOAuth2IdentityRepository implements OAuth2IdentityRepository 
     };
   }
 
+  public async findByUserProvider(userId: string, provider: OAuth2ProviderName): Promise<OAuth2Identity | null> {
+    const identityRecord = await this.prismaClient.oAuth2Identity.findFirst({
+      where: {
+        userId,
+        provider,
+      },
+    });
+
+    if (!identityRecord) {
+      return null;
+    }
+
+    return {
+      provider: identityRecord.provider as OAuth2ProviderName,
+      providerUserId: identityRecord.providerUserId,
+      userId: identityRecord.userId,
+      email: identityRecord.email,
+    };
+  }
+
   public async upsert(identity: OAuth2Identity): Promise<void> {
     await this.prismaClient.oAuth2Identity.upsert({
       where: {
