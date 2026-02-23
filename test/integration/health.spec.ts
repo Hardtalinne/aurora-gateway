@@ -64,4 +64,14 @@ describe('Health routes', () => {
 
     expect(response.status).toBe(301);
   });
+
+  it('exposes Prometheus metrics on GET /metrics', async () => {
+    const app = createApp();
+
+    const response = await request(app).get('/metrics');
+
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toContain('text/plain');
+    expect(response.text).toContain('aurora_gateway_http_requests_total');
+  });
 });

@@ -68,6 +68,10 @@ npm run dev
 | `PORT` | `3000` | não | Porta HTTP |
 | `APP_NAME` | `aurora-gateway` | não | Nome lógico do serviço |
 | `LOG_LEVEL` | `info` | não | Nível de log (`fatal` a `trace`) |
+| `OTEL_ENABLED` | `false` | não | Habilita bootstrap OpenTelemetry |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | - | não | Endpoint OTLP HTTP para export de traces |
+| `METRICS_ENABLED` | `true` | não | Habilita middleware e endpoint `/metrics` |
+| `METRICS_PREFIX` | `aurora_gateway_` | não | Prefixo das métricas Prometheus |
 | `PERSISTENCE_DRIVER` | `memory` | não | Driver de persistência (`memory` ou `prisma`) |
 | `DATABASE_URL` | - | quando `prisma` | Connection string do PostgreSQL |
 | `CACHE_DRIVER` | `memory` | não | Driver de cache/blocklist (`memory` ou `redis`) |
@@ -112,6 +116,7 @@ npm run dev
 
 - `GET /health`
 - `GET /ready`
+- `GET /metrics`
 
 ### Public API docs
 
