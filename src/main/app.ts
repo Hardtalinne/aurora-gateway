@@ -8,16 +8,32 @@ import { ApplicationError } from '../application/errors/application-error.js';
 import type { AppContainer } from './container.js';
 import { createContainer } from './container.js';
 import { env } from './config/env.js';
+import { createGlobalRateLimit } from './http/security-middleware.js';
 import { healthRoutes } from './routes/health-routes.js';
 import { createV1Routes } from './routes/v1-routes.js';
 
 export function createApp(container: AppContainer = createContainer()) {
   const app = express();
+  const allowedOrigins = env.CORS_ORIGINS.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
 
   app.disable('x-powered-by');
   app.use(helmet());
-  app.use(cors());
+  app.use(
+    cors({
+      origin(origin, callback) {
+        if (!origin || allowedOrigins.includes(origin)) {
+          callback(null, true);
+          return;
+        }
+
+        callback(new ApplicationError('Origin not allowed by CORS', 'CORS_ORIGIN_DENIED', 403));
+      },
+    }),
+  );
   app.use(compression());
+  app.use(createGlobalRateLimit());
   app.use(express.json({ limit: '1mb' }));
   app.use(
     pinoHttp({
@@ -25,13 +41,13 @@ export function createApp(container: AppContainer = createContainer()) {
       transport:
         env.NODE_ENV === 'development'
           ? {
-              target: 'pino-pretty',
-              options: {
-                colorize: true,
-                translateTime: 'SYS:standard',
-                ignore: 'pid,hostname',
-              },
-            }
+            target: 'pino-pretty',
+            options: {
+              colorize: true,
+              translateTime: 'SYS:standard',
+              ignore: 'pid,hostname',
+            },
+          }
           : undefined,
     }),
   );

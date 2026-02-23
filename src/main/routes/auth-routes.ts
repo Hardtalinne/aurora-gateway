@@ -1,12 +1,15 @@
 import { Router } from 'express';
 
 import { ApplicationError } from '../../application/errors/application-error.js';
+import { createAuthGuard, createAuthRateLimit } from '../http/security-middleware.js';
 import type { AppContainer } from '../container.js';
 
 export function createAuthRoutes(container: AppContainer): Router {
   const authRoutes = Router();
+  const authRateLimit = createAuthRateLimit();
+  const authGuard = createAuthGuard(container);
 
-  authRoutes.post('/auth/login', async (request, response, next) => {
+  authRoutes.post('/auth/login', authRateLimit, async (request, response, next) => {
     try {
       const { email, password } = request.body as { email?: string; password?: string };
 
@@ -22,7 +25,7 @@ export function createAuthRoutes(container: AppContainer): Router {
     }
   });
 
-  authRoutes.post('/auth/refresh', async (request, response, next) => {
+  authRoutes.post('/auth/refresh', authRateLimit, async (request, response, next) => {
     try {
       const { refreshToken } = request.body as { refreshToken?: string };
 
@@ -51,6 +54,10 @@ export function createAuthRoutes(container: AppContainer): Router {
     } catch (error) {
       next(error);
     }
+  });
+
+  authRoutes.get('/auth/me', authGuard, (request, response) => {
+    response.status(200).json(response.locals.auth);
   });
 
   return authRoutes;
