@@ -5,6 +5,7 @@ import { hash } from 'bcryptjs';
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { prisma } from '../infrastructure/repositories/prisma/prisma-client.js';
+import { getRedisClient } from '../infrastructure/repositories/redis/redis-client.js';
 
 async function ensureDefaultAdminUser(): Promise<void> {
   if (env.PERSISTENCE_DRIVER !== 'prisma') {
@@ -50,6 +51,14 @@ const shutdown = () => {
 
       if (env.PERSISTENCE_DRIVER === 'prisma') {
         await prisma.$disconnect();
+      }
+
+      if (env.CACHE_DRIVER === 'redis') {
+        const redisClient = getRedisClient(env.REDIS_URL);
+
+        if (redisClient.isOpen) {
+          await redisClient.quit();
+        }
       }
 
       process.exitCode = 0;

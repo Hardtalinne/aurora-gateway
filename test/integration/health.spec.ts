@@ -10,6 +10,15 @@ interface OpenApiResponseBody {
   };
 }
 
+interface ReadyResponseBody {
+  status: 'ready' | 'not_ready';
+  checks: {
+    app: 'up';
+    persistence: 'up' | 'down' | 'skipped';
+    cache: 'up' | 'down' | 'skipped';
+  };
+}
+
 describe('Health routes', () => {
   it('returns liveness status on GET /health', async () => {
     const app = createApp();
@@ -27,12 +36,13 @@ describe('Health routes', () => {
     const app = createApp();
 
     const response = await request(app).get('/ready');
+    const body = response.body as ReadyResponseBody;
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({
-      status: 'ready',
-      checks: { app: 'up' },
-    });
+    expect(body.status).toBe('ready');
+    expect(body.checks.app).toBe('up');
+    expect(body.checks.persistence).toBe('skipped');
+    expect(body.checks.cache).toBe('skipped');
   });
 
   it('serves OpenAPI json on GET /openapi.json', async () => {
