@@ -18,11 +18,13 @@
     "test:cov": "vitest run --coverage"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.2",
     "compression": "^1.8.1",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
     "express": "^5.1.0",
     "helmet": "^8.1.0",
+    "jose": "^6.1.0",
     "pino": "^10.1.0",
     "pino-http": "^11.0.0",
     "uuid": "^13.0.0",
