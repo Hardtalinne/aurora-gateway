@@ -142,6 +142,12 @@ npm run dev
 - `GET /v1/auth/oauth2/:provider/callback`
 - `GET /v1/admin/ping` (role `admin`)
 
+### OAuth2 identity safety
+
+- O vínculo de identidade OAuth2 é persistido por provider/account (`provider`, `providerUserId`).
+- Cada usuário pode ter no máximo um vínculo por provider.
+- Tentativas de relink implícito para outra conta do mesmo provider retornam conflito `OAUTH2_IDENTITY_CONFLICT`.
+
 ## Testing
 
 ```bash

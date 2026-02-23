@@ -38,6 +38,10 @@ export interface AppContainer {
   validateTokenUseCase: ValidateTokenUseCase;
 }
 
+export interface CreateContainerOptions {
+  oauth2Providers?: ReadonlyMap<OAuth2ProviderName, OAuth2Provider>;
+}
+
 function buildOAuth2Providers(): ReadonlyMap<OAuth2ProviderName, OAuth2Provider> {
   const providers = new Map<OAuth2ProviderName, OAuth2Provider>();
 
@@ -62,7 +66,7 @@ function buildOAuth2Providers(): ReadonlyMap<OAuth2ProviderName, OAuth2Provider>
   return providers;
 }
 
-export function createContainer(): AppContainer {
+export function createContainer(options: CreateContainerOptions = {}): AppContainer {
   const usePrismaPersistence = env.PERSISTENCE_DRIVER === 'prisma';
   const useRedisCache = env.CACHE_DRIVER === 'redis';
 
@@ -90,7 +94,7 @@ export function createContainer(): AppContainer {
 
   const hashService = new BcryptHashService();
   const tokenService = new JwtTokenService(env.ACCESS_TOKEN_TTL_SECONDS, env.REFRESH_TOKEN_TTL_SECONDS);
-  const oauth2Providers = buildOAuth2Providers();
+  const oauth2Providers = options.oauth2Providers ?? buildOAuth2Providers();
   const oauth2StateStore = new InMemoryOAuth2StateStore();
   const oauth2CallbackBaseUrl = env.OAUTH2_CALLBACK_BASE_URL ?? `http://localhost:${env.PORT}`;
   const oauth2RedirectAllowlist = env.OAUTH2_REDIRECT_ALLOWLIST
