@@ -31,6 +31,7 @@ export class OAuth2CallbackUseCase {
     private readonly hashService: HashService,
     private readonly refreshTokenTtlInSeconds: number,
     private readonly callbackBaseUrl: string,
+    private readonly callbackBaseAllowlist: readonly string[],
   ) { }
 
   public async execute(input: OAuth2CallbackInput): Promise<OAuth2CallbackOutput> {
@@ -47,6 +48,8 @@ export class OAuth2CallbackUseCase {
     }
 
     const redirectUri = this.getProviderRedirectUri(input.provider);
+
+    this.assertRedirectAllowed(redirectUri);
 
     const profile = await provider.exchangeCodeForProfile({
       code: input.code,
@@ -80,6 +83,22 @@ export class OAuth2CallbackUseCase {
 
   private getProviderRedirectUri(provider: OAuth2ProviderName): string {
     return `${this.callbackBaseUrl.replace(/\/$/, '')}/v1/auth/oauth2/${provider}/callback`;
+  }
+
+  private assertRedirectAllowed(redirectUri: string): void {
+    if (this.callbackBaseAllowlist.length === 0) {
+      throw new ApplicationError('OAuth2 redirect allowlist is empty', 'OAUTH2_REDIRECT_NOT_ALLOWED', 400);
+    }
+
+    const redirectOrigin = new URL(redirectUri).origin;
+    const isAllowed = this.callbackBaseAllowlist.some((allowedBaseUrl) => {
+      const allowedOrigin = new URL(allowedBaseUrl).origin;
+      return allowedOrigin === redirectOrigin;
+    });
+
+    if (!isAllowed) {
+      throw new ApplicationError('OAuth2 redirect URI is not allowed', 'OAUTH2_REDIRECT_NOT_ALLOWED', 400);
+    }
   }
 
   private async resolveUser(email: string): Promise<User> {

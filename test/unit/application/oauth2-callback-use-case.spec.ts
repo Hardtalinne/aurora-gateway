@@ -1,0 +1,145 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { OAuth2CallbackUseCase } from '../../../src/application/use-cases/oauth2-callback-use-case.js';
+import { User } from '../../../src/domain/entities/user.js';
+
+describe('OAuth2CallbackUseCase', () => {
+  const stateStore = {
+    save: vi.fn(),
+    consume: vi.fn(),
+  };
+
+  const userRepository = {
+    findByEmail: vi.fn(),
+    findById: vi.fn(),
+    save: vi.fn(),
+  };
+
+  const refreshTokenRepository = {
+    findByToken: vi.fn(),
+    save: vi.fn(),
+    revokeByToken: vi.fn(),
+    revokeByUserId: vi.fn(),
+  };
+
+  const tokenService = {
+    generateAccessToken: vi.fn(),
+    generateRefreshToken: vi.fn(),
+    verifyAccessToken: vi.fn(),
+    getJwks: vi.fn(),
+  };
+
+  const hashService = {
+    hash: vi.fn(),
+    compare: vi.fn(),
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('issues local tokens from oauth profile and creates user when missing', async () => {
+    const provider = {
+      name: 'google' as const,
+      getAuthorizationUrl: vi.fn(),
+      exchangeCodeForProfile: vi.fn().mockResolvedValue({
+        provider: 'google' as const,
+        providerUserId: 'google-123',
+        email: 'oauth@example.com',
+        emailVerified: true,
+        displayName: 'OAuth User',
+      }),
+    };
+
+    stateStore.consume.mockResolvedValue({
+      provider: 'google',
+      codeVerifier: 'verifier-123',
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    userRepository.findByEmail.mockResolvedValue(null);
+    hashService.hash.mockResolvedValue('$2b$12$oauthgeneratedpasswordhash1234567890123');
+    tokenService.generateAccessToken.mockResolvedValue('access-token');
+    tokenService.generateRefreshToken.mockResolvedValue('refresh-token');
+
+    const useCase = new OAuth2CallbackUseCase(
+      new Map([['google', provider]]),
+      stateStore,
+      userRepository,
+      refreshTokenRepository,
+      tokenService,
+      hashService,
+      3600,
+      'http://localhost:3000',
+      ['http://localhost:3000'],
+    );
+
+    const result = await useCase.execute({
+      provider: 'google',
+      code: 'oauth-code',
+      state: 'oauth-state',
+    });
+
+    expect(result).toEqual({
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+    });
+
+    expect(provider.exchangeCodeForProfile).toHaveBeenCalledWith({
+      code: 'oauth-code',
+      codeVerifier: 'verifier-123',
+      redirectUri: 'http://localhost:3000/v1/auth/oauth2/google/callback',
+    });
+    expect(userRepository.save).toHaveBeenCalledOnce();
+    expect(refreshTokenRepository.save).toHaveBeenCalledOnce();
+  });
+
+  it('uses existing user when email already exists', async () => {
+    const provider = {
+      name: 'google' as const,
+      getAuthorizationUrl: vi.fn(),
+      exchangeCodeForProfile: vi.fn().mockResolvedValue({
+        provider: 'google' as const,
+        providerUserId: 'google-123',
+        email: 'admin@aurora.local',
+        emailVerified: true,
+      }),
+    };
+
+    stateStore.consume.mockResolvedValue({
+      provider: 'google',
+      codeVerifier: 'verifier-123',
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    const user = User.create({
+      email: 'admin@aurora.local',
+      passwordHash: '$2b$12$1234567890123456789012345678901234567890',
+      roles: ['admin'],
+    });
+
+    userRepository.findByEmail.mockResolvedValue(user);
+    tokenService.generateAccessToken.mockResolvedValue('access-token');
+    tokenService.generateRefreshToken.mockResolvedValue('refresh-token');
+
+    const useCase = new OAuth2CallbackUseCase(
+      new Map([['google', provider]]),
+      stateStore,
+      userRepository,
+      refreshTokenRepository,
+      tokenService,
+      hashService,
+      3600,
+      'http://localhost:3000',
+      ['http://localhost:3000'],
+    );
+
+    await useCase.execute({
+      provider: 'google',
+      code: 'oauth-code',
+      state: 'oauth-state',
+    });
+
+    expect(userRepository.save).not.toHaveBeenCalled();
+  });
+});

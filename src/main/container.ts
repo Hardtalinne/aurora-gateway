@@ -87,6 +87,10 @@ export function createContainer(): AppContainer {
   const oauth2Providers = buildOAuth2Providers();
   const oauth2StateStore = new InMemoryOAuth2StateStore();
   const oauth2CallbackBaseUrl = env.OAUTH2_CALLBACK_BASE_URL ?? `http://localhost:${env.PORT}`;
+  const oauth2RedirectAllowlist = env.OAUTH2_REDIRECT_ALLOWLIST
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
 
   const loginUseCase = new LoginUseCase(
     userRepository,
@@ -107,7 +111,12 @@ export function createContainer(): AppContainer {
 
   const validateTokenUseCase = new ValidateTokenUseCase(tokenService, accessTokenBlocklistStore);
   const getJwksUseCase = new GetJwksUseCase(tokenService);
-  const startOAuth2UseCase = new StartOAuth2UseCase(oauth2Providers, oauth2StateStore, oauth2CallbackBaseUrl);
+  const startOAuth2UseCase = new StartOAuth2UseCase(
+    oauth2Providers,
+    oauth2StateStore,
+    oauth2CallbackBaseUrl,
+    oauth2RedirectAllowlist,
+  );
   const oauth2CallbackUseCase = new OAuth2CallbackUseCase(
     oauth2Providers,
     oauth2StateStore,
@@ -117,6 +126,7 @@ export function createContainer(): AppContainer {
     hashService,
     env.REFRESH_TOKEN_TTL_SECONDS,
     oauth2CallbackBaseUrl,
+    oauth2RedirectAllowlist,
   );
 
   return {

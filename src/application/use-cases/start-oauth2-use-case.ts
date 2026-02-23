@@ -19,6 +19,7 @@ export class StartOAuth2UseCase {
     private readonly providers: ReadonlyMap<OAuth2ProviderName, OAuth2Provider>,
     private readonly stateStore: OAuth2StateStore,
     private readonly callbackBaseUrl: string,
+    private readonly callbackBaseAllowlist: readonly string[],
   ) { }
 
   public async execute(input: StartOAuth2Input): Promise<StartOAuth2Output> {
@@ -32,6 +33,8 @@ export class StartOAuth2UseCase {
     const codeVerifier = randomBytes(48).toString('base64url');
     const codeChallenge = createHash('sha256').update(codeVerifier).digest('base64url');
     const redirectUri = this.getProviderRedirectUri(input.provider);
+
+    this.assertRedirectAllowed(redirectUri);
 
     await this.stateStore.save(state, {
       provider: input.provider,
@@ -50,5 +53,21 @@ export class StartOAuth2UseCase {
 
   private getProviderRedirectUri(provider: OAuth2ProviderName): string {
     return `${this.callbackBaseUrl.replace(/\/$/, '')}/v1/auth/oauth2/${provider}/callback`;
+  }
+
+  private assertRedirectAllowed(redirectUri: string): void {
+    if (this.callbackBaseAllowlist.length === 0) {
+      throw new ApplicationError('OAuth2 redirect allowlist is empty', 'OAUTH2_REDIRECT_NOT_ALLOWED', 400);
+    }
+
+    const redirectOrigin = new URL(redirectUri).origin;
+    const isAllowed = this.callbackBaseAllowlist.some((allowedBaseUrl) => {
+      const allowedOrigin = new URL(allowedBaseUrl).origin;
+      return allowedOrigin === redirectOrigin;
+    });
+
+    if (!isAllowed) {
+      throw new ApplicationError('OAuth2 redirect URI is not allowed', 'OAUTH2_REDIRECT_NOT_ALLOWED', 400);
+    }
   }
 }

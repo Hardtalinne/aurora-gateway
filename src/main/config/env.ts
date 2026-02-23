@@ -24,6 +24,7 @@ const envSchema = z.object({
   METRICS_PREFIX: z.string().min(1).default('aurora_gateway_'),
   OAUTH2_ENABLED: booleanFromEnv.default(false),
   OAUTH2_CALLBACK_BASE_URL: z.string().url().optional(),
+  OAUTH2_REDIRECT_ALLOWLIST: z.string().default('http://localhost:3000'),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   GITHUB_CLIENT_ID: z.string().optional(),

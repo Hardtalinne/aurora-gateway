@@ -74,6 +74,7 @@ npm run dev
 | `METRICS_PREFIX` | `aurora_gateway_` | não | Prefixo das métricas Prometheus |
 | `OAUTH2_ENABLED` | `false` | não | Habilita rotas OAuth2 no gateway |
 | `OAUTH2_CALLBACK_BASE_URL` | `http://localhost:3000` | quando `OAUTH2_ENABLED=true` | Base URL para callbacks OAuth2 |
+| `OAUTH2_REDIRECT_ALLOWLIST` | `http://localhost:3000` | quando `OAUTH2_ENABLED=true` | Lista CSV de origens permitidas para redirect/callback OAuth2 |
 | `GOOGLE_CLIENT_ID` | - | quando provider google habilitado | Client ID OAuth2 Google |
 | `GOOGLE_CLIENT_SECRET` | - | quando provider google habilitado | Client Secret OAuth2 Google |
 | `GITHUB_CLIENT_ID` | - | quando provider github habilitado | Client ID OAuth2 GitHub |
