@@ -1,0 +1,57 @@
+import { Router } from 'express';
+
+import { ApplicationError } from '../../application/errors/application-error.js';
+import type { AppContainer } from '../container.js';
+
+export function createAuthRoutes(container: AppContainer): Router {
+  const authRoutes = Router();
+
+  authRoutes.post('/auth/login', async (request, response, next) => {
+    try {
+      const { email, password } = request.body as { email?: string; password?: string };
+
+      if (!email || !password) {
+        throw new ApplicationError('Email and password are required', 'INVALID_LOGIN_INPUT', 400);
+      }
+
+      const result = await container.loginUseCase.execute({ email, password });
+
+      response.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  authRoutes.post('/auth/refresh', async (request, response, next) => {
+    try {
+      const { refreshToken } = request.body as { refreshToken?: string };
+
+      if (!refreshToken) {
+        throw new ApplicationError('Refresh token is required', 'INVALID_REFRESH_INPUT', 400);
+      }
+
+      const result = await container.refreshTokenUseCase.execute({ refreshToken });
+
+      response.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  authRoutes.get('/auth/validate', async (request, response, next) => {
+    try {
+      const authorizationHeader = request.header('authorization');
+      const accessToken = authorizationHeader?.startsWith('Bearer ')
+        ? authorizationHeader.replace('Bearer ', '')
+        : '';
+
+      const claims = await container.validateTokenUseCase.execute({ accessToken });
+
+      response.status(200).json(claims);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  return authRoutes;
+}

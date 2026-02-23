@@ -4,11 +4,14 @@ import express from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 
+import { ApplicationError } from '../application/errors/application-error.js';
+import type { AppContainer } from './container.js';
+import { createContainer } from './container.js';
 import { env } from './config/env.js';
 import { healthRoutes } from './routes/health-routes.js';
-import { v1Routes } from './routes/v1-routes.js';
+import { createV1Routes } from './routes/v1-routes.js';
 
-export function createApp() {
+export function createApp(container: AppContainer = createContainer()) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -34,7 +37,7 @@ export function createApp() {
   );
 
   app.use(healthRoutes);
-  app.use('/v1', v1Routes);
+  app.use('/v1', createV1Routes(container));
 
   app.use((_request, response) => {
     response.status(404).json({
@@ -44,6 +47,15 @@ export function createApp() {
   });
 
   app.use((error: Error, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
+    if (error instanceof ApplicationError) {
+      response.status(error.statusCode).json({
+        error: error.code,
+        message: error.message,
+      });
+
+      return;
+    }
+
     response.status(500).json({
       error: 'Internal Server Error',
       message: env.NODE_ENV === 'development' ? error.message : 'Unexpected error',
